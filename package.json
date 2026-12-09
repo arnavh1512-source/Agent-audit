@@ -13,9 +13,11 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "ipaddr.js": "^2.5.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -30,6 +32,6 @@
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.19"
   }
 }
