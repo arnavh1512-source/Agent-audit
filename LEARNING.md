@@ -6,7 +6,7 @@
 ## Quiz log
 | Milestone | Date | Questions answered? | What I got wrong / had to look up |
 |---|---|---|---|
-| 01 Scaffold | | | |
+| 01 Scaffold | 2026-12-09 | Informal check: Q1 half right, Q2 and Q3 not yet. Lesson 1 quiz, attempt 1: **8/10, pass** | Timing of the head script (it runs before anything is drawn); a passing test can hide a broken checker |
 
 ---
 
@@ -25,12 +25,14 @@
 - What is the "flash of wrong theme" and how does the e2e test prove we don't have it?
 - Why does the toggle render "Theme" on the server?
 
-*My explanation:*
+*My explanation (Lesson 1 quiz, Q7, written by Arnav, copied as is):*
+> the flash is a confusion between light and dark mode and the head instructiong aasks what did the user select and as per that the mode changes to the users preference
 
 ### `tests/unit/no-raw-colors.test.ts`
 - Why is there a test that checks the scanner can detect violations, separate from the test that scans `src/`?
 
-*My explanation:*
+*My explanation (Lesson 1 quiz, Q8, written by Arnav, copied as is):*
+> the fie that passes only checks the button more like testing if everything is alright and the second goes with the internal system which shows that if we caught anything will it light up or not
 
 ### `.github/workflows/ci.yml`
 - What runs, when, and what happens to a PR if one step fails?
