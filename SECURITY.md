@@ -1,0 +1,42 @@
+# Security
+
+Agent Audit fetches URLs that users type in. That makes it a target for **SSRF (Server-Side Request Forgery)**: tricking our server into requesting something the attacker can't reach directly, such as the server's own internal services, a private network, or the cloud metadata service (`169.254.169.254`), which can hand out credentials.
+
+**Rule:** every request to a user-supplied URL goes through `src/lib/security/safe-fetch.ts`. Nothing else may call `fetch()` on a user-supplied URL (also a rule in AGENTS.md).
+
+## Protections
+
+| # | Protection | Attack it stops | Where | Proven by | Status |
+|---|---|---|---|---|---|
+| 1 | Only `http:` and `https:` | `file:///etc/passwd` reads local files; `gopher:` and others talk to internal services | `validateUrl` | `validate-url.test.ts` › blocks `file:`, `ftp:`, `javascript:`, `data:` | ✅ |
+| 2 | No credentials in URLs | Smuggling logins (`http://admin:pw@host`); confusing parsers about the real host | `validateUrl` | › blocks `http://user:pass@…` | ✅ |
+| 3 | Default ports only (80/443) | Port-scanning internal services (`:22`, `:6379`, `:5432`) | `validateUrl` | › blocks `:8080`, `:22` | ✅ |
+| 4 | Every resolved IP must be public (`ipaddr.js` range `unicast`); one bad address blocks the host | A harmless-looking name whose DNS points at `127.0.0.1`, `10.x` or `169.254.169.254` | `createGuardedLookup` | `safe-fetch.test.ts` › private host, mixed addresses; `ip.test.ts` table | ✅ |
+| 5 | IP literals checked before connecting, after URL normalisation | Disguised addresses: `2130706433`, `0x7f000001`, `127.1`, `[::1]`, `[::ffff:127.0.0.1]`, NAT64, 6to4, Teredo | `validateUrl`, `classifyIp` | `validate-url.test.ts` disguise rows; `ip.test.ts` | ✅ |
+| 6 | **DNS pinning:** the lookup happens once, inside the socket's own `lookup` hook, so the checked IP is the connected IP | **DNS rebinding**: DNS answers "public" for the check and "private" for the connection | `createGuardedLookup` + undici `Agent` | › "looks up DNS exactly once per connection" | ✅ |
+| 7 | Manual redirects, max 5, **every hop re-validated**, loops detected | A public page redirecting to `http://169.254.169.254/` or `localhost` | `safeFetch` loop | › metadata redirect, private-host redirect, loop, 6 hops | ✅ |
+| 8 | 8 s timeout (headers and body) | Slow servers tying up our functions (cost, denial of service) | `safeFetch` | › times out slow servers | ✅ |
+| 9 | 2 MB body cap; only text/HTML/XML bodies read | Huge or endless responses exhausting memory | `readCapped` | › caps the response size; › does not read non-text bodies | ✅ |
+| 10 | Crawl limits: 30 pages, same site only, 150 link checks, polite concurrency | Using our crawler to hammer a site or wander across the internet | crawler | milestone 3 | ⏳ planned |
+| 11 | Respect `robots.txt`; clear user agent `AgentAuditBot/0.1` with a `/bot` info page | Being an anonymous, rude scraper | crawler, `USER_AGENT` | user agent: › "identifies itself"; robots: milestone 3 | 🟡 partly |
+| 12 | Rate limit: 5 audits per IP per hour; IPs stored only as salted hashes | Abuse: flooding third-party sites through us, running up costs | API route | milestone 7 | ⏳ planned |
+| 13 | Scraped content rendered as text, never as HTML | A malicious page injecting script into our report page (XSS) | report UI | milestone 8 | ⏳ planned |
+
+## How we know the tests aren't just passing
+
+For the two most important protections, the code was deliberately broken and the tests were run again (recorded in PR #3):
+- **Pinning:** changing the lookup to resolve a second time before connecting makes "looks up DNS exactly once" fail.
+- **Hop re-validation:** validating only the first URL makes "blocks a redirect to the metadata address" fail.
+
+The classifier and validator tests also include **public addresses that must be allowed**. A guard that blocked everything would fail those, so the tests prove the guard chooses, rather than refusing everything.
+
+## Known risks and limits
+
+- **Test-only escape hatch.** Playwright must crawl a local fixture server, which the guard blocks. `testOptionsFromEnv` enables loopback (and any port) only when `AGENT_AUDIT_TEST_ALLOW_LOOPBACK=1` **and** `VERCEL` is not set. A unit test proves it's ignored on Vercel. Even when on, private ranges and the metadata address stay blocked. Risk: someone self-hosting outside Vercel could set the flag by mistake. It's named loudly for that reason.
+- **Attacks we haven't thought of.** The protections are layered so that one mistake isn't fatal, but there's no claim of completeness. Please report issues (see below).
+- **Response charset.** Bodies are decoded as UTF-8. Pages in other encodings may show garbled text in reports. That's a correctness issue, not a security one.
+- **No outbound proxy support.** Fine on Vercel. A deployment behind a corporate proxy would need changes, and those must keep the same checks.
+
+## Reporting a vulnerability
+
+Please open a private security advisory on the GitHub repository rather than a public issue. [PLACEHOLDER: contact email, if any]
