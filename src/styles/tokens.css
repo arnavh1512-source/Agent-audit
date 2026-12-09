@@ -1,0 +1,54 @@
+/*
+ * Agent Audit design tokens: the ONLY file allowed to contain raw colour values.
+ *
+ * How the theme works:
+ * - Each token uses light-dark(LIGHT, DARK). The browser picks one based on
+ *   the element's `color-scheme`.
+ * - :root has `color-scheme: light dark`, so with no saved choice the OS
+ *   preference wins (this works even with JavaScript off).
+ * - The theme toggle sets data-theme="light" | "dark" on <html>, which
+ *   forces a single color-scheme.
+ *
+ * Colours are OKLCH: oklch(lightness chroma hue). Lightness is perceptual,
+ * so "0.45" looks equally dark whatever the hue. That makes it easy to keep
+ * text contrast predictable across the palette.
+ */
+
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Remove Tailwind's default palette (emerald-500 etc.) so only our semantic tokens exist. */
+@theme {
+  --color-*: initial;
+
+  --color-background: light-dark(oklch(0.985 0.003 230), oklch(0.165 0.01 240));
+  --color-surface: light-dark(oklch(1 0 0), oklch(0.205 0.012 240));
+  --color-surface-muted: light-dark(oklch(0.955 0.006 230), oklch(0.245 0.012 240));
+  --color-foreground: light-dark(oklch(0.2 0.015 240), oklch(0.955 0.005 240));
+  --color-muted-foreground: light-dark(oklch(0.45 0.015 240), oklch(0.74 0.012 240));
+  --color-border: light-dark(oklch(0.89 0.008 230), oklch(0.33 0.012 240));
+
+  /* Brand: a deep teal, not the default indigo/purple most AI-built sites ship with. */
+  --color-primary: light-dark(oklch(0.46 0.085 195), oklch(0.8 0.1 190));
+  --color-primary-foreground: light-dark(oklch(0.99 0.005 195), oklch(0.18 0.03 200));
+  --color-ring: light-dark(oklch(0.55 0.1 195), oklch(0.8 0.1 190));
+
+  /* Severity colours: used for text/icons on surface (contrast >= 4.5:1). */
+  --color-critical: light-dark(oklch(0.5 0.19 27), oklch(0.74 0.15 25));
+  --color-warning: light-dark(oklch(0.52 0.12 65), oklch(0.82 0.13 80));
+  --color-info: light-dark(oklch(0.48 0.1 245), oklch(0.78 0.1 240));
+  --color-success: light-dark(oklch(0.48 0.11 150), oklch(0.8 0.13 150));
+
+  /* Subtle backgrounds for severity badges. */
+  --color-critical-subtle: light-dark(oklch(0.955 0.03 27), oklch(0.29 0.06 27));
+  --color-warning-subtle: light-dark(oklch(0.96 0.04 85), oklch(0.3 0.05 75));
+  --color-info-subtle: light-dark(oklch(0.955 0.025 245), oklch(0.29 0.05 245));
+  --color-success-subtle: light-dark(oklch(0.955 0.035 150), oklch(0.29 0.05 150));
+}
