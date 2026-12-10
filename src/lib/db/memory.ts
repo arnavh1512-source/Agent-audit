@@ -15,7 +15,14 @@ export function createMemoryStore(now: () => number = Date.now): ReportStore {
       if (!r || r.expiresAt <= now()) return null;
       return { id: r.id, targetUrl: r.targetUrl, finalUrl: r.finalUrl, score: r.score, pagesAudited: r.pagesAudited, createdAt: r.createdAt, meta: r.meta, report: r.report };
     },
+    async deleteExpired() {
+      let n = 0;
+      for (const [id, r] of reports) if (r.expiresAt <= now()) n += Number(reports.delete(id));
+      return n;
+    },
     async hitRateLimit(key, windowSeconds, limit): Promise<RateLimitResult> {
+      // Like the SQL version: drop windows older than a day, so hashes aren't kept forever.
+      for (const [k, v] of limits) if (v.windowStart < now() - 86_400_000) limits.delete(k);
       const t = now();
       const cur = limits.get(key);
       const fresh = !cur || cur.windowStart <= t - windowSeconds * 1000;

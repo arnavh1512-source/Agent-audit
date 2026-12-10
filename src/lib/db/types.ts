@@ -18,6 +18,8 @@ export interface ReportStore {
   saveReport(report: Omit<StoredReport, "createdAt">): Promise<void>;
   getReport(id: string): Promise<StoredReport | null>;
   hitRateLimit(key: string, windowSeconds: number, limit: number): Promise<RateLimitResult>;
+  /** Permanently delete expired reports. Returns how many were removed. */
+  deleteExpired(): Promise<number>;
 }
 
 export const REPORT_ID = /^[A-Za-z0-9_-]{12}$/;

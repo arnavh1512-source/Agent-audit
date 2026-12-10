@@ -49,6 +49,10 @@ export function createSupabaseStore(url: string, secretKey: string, fetchImpl: t
         report: row.report.report,
       };
     },
+    async deleteExpired() {
+      const res = await call("rpc/delete_expired_reports", { method: "POST", body: "{}" });
+      return Number(await res.json());
+    },
     async hitRateLimit(key, windowSeconds, limit): Promise<RateLimitResult> {
       const res = await call("rpc/hit_rate_limit", {
         method: "POST",

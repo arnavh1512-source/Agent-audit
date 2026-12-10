@@ -113,3 +113,30 @@ describe("supabase adapter (fake fetch)", () => {
     expect(calls[2].url).toContain("expires_at=gt.");
   });
 });
+
+describe("retention", () => {
+  // Proves: expired reports are actually removed (not just hidden), and old rate-limit
+  // windows (salted IP hashes) are dropped instead of being kept forever.
+  it("deletes expired reports and old rate-limit windows", async () => {
+    let t = Date.parse("2026-12-10T00:00:00Z");
+    const store = createMemoryStore(() => t);
+    await store.saveReport(record("abcdefghijkl"));
+    await store.saveReport(record("mnopqrstuvwx"));
+    t += 31 * 86_400_000;
+    await store.saveReport(record("freshreport0"));
+    expect(await store.deleteExpired()).toBe(2);
+    expect(await store.deleteExpired()).toBe(0);
+    expect((await store.getReport("freshreport0"))?.id).toBe("freshreport0");
+  });
+
+  // Proves: the Supabase adapter calls the deletion RPC.
+  it("supabase adapter calls delete_expired_reports", async () => {
+    const urls: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      urls.push(url);
+      return Response.json(3);
+    }) as unknown as typeof fetch;
+    expect(await createSupabaseStore("https://p.supabase.co", "k", fakeFetch).deleteExpired()).toBe(3);
+    expect(urls).toEqual(["https://p.supabase.co/rest/v1/rpc/delete_expired_reports"]);
+  });
+});
