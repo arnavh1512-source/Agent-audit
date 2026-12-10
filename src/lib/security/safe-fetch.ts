@@ -1,5 +1,6 @@
 import dns from "node:dns";
 import { Agent, request } from "undici";
+import { siteUrl } from "@/lib/site";
 import { classifyIp, isIpLiteral, isLoopback, stripBrackets } from "./ip";
 
 /**
@@ -7,7 +8,8 @@ import { classifyIp, isIpLiteral, isLoopback, stripBrackets } from "./ip";
  * Each numbered rule matches specs/02-safe-fetch.md and SECURITY.md.
  */
 
-export const USER_AGENT = "AgentAuditBot/0.1 (+[PLACEHOLDER: production URL]/bot)";
+/** Honest user agent with a link explaining the bot (the /bot page). */
+export const USER_AGENT = `AgentAuditBot/0.1 (+${siteUrl()}/bot)`;
 
 export const DEFAULTS = {
   maxRedirects: 5,

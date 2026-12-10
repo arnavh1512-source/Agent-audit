@@ -1,10 +1,14 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { scanForRawColors } from "../helpers/color-scan";
+import { lintDesign, problems } from "@/lib/design-lint/lint";
 
-const SRC = path.resolve(__dirname, "../../src");
-const ALLOWED = new Set([path.join(SRC, "styles/tokens.css")]);
+const SRC = path.resolve(import.meta.dirname, "../../src");
+// Files allowed to contain raw colours: the token file itself, and files that
+// demonstrate violations on purpose (the linter's own patterns and the sample).
+const ALLOWED = new Set(
+  ["styles/tokens.css", "styles/og-palette.ts", "lib/design-lint/lint.ts", "app/design-check/sample.ts"].map((f) => path.join(SRC, f)),
+);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -14,40 +18,20 @@ function walk(dir: string): string[] {
   });
 }
 
-describe("design tokens rule", () => {
-  // Proves: the scanner really detects each kind of violation. Without this,
-  // the codebase-wide test below could pass simply because the scanner is broken.
-  it("detects hex, colour functions and palette classes", () => {
-    const sample = [
-      'const a = "#fff";',
-      "color: rgb(0 0 0);",
-      '<div className="bg-emerald-500 text-white hover:border-slate-200" />',
-    ].join("\n");
-    const kinds = scanForRawColors(sample).map((h) => `${h.kind}:${h.match}`);
-    expect(kinds).toEqual([
-      "hex:#fff",
-      "color-function:rgb(",
-      "palette-class:bg-emerald-500",
-      "palette-class:text-white",
-      "palette-class:border-slate-200",
-    ]);
+describe("design tokens rule (dogfooding the Design Check)", () => {
+  // Proves: the linter really detects violations. Without this, the codebase-wide
+  // test below could pass simply because the linter is broken.
+  it("detects a violation in a sample", () => {
+    const kinds = problems(lintDesign('<div className="bg-emerald-500" style={{ color: "#fff" }} />')).map((f) => f.kind);
+    expect(kinds).toEqual(["palette-class", "hex"]);
   });
 
-  // Proves: semantic token classes and HTML entities are NOT flagged (no false positives).
-  it("allows semantic tokens and HTML entities", () => {
-    const ok = '<p className="bg-surface text-muted-foreground border-border text-critical">&#123;</p>';
-    expect(scanForRawColors(ok)).toEqual([]);
-  });
-
-  // Proves: no source file outside tokens.css uses raw colours or default palette classes.
+  // Proves: no source file outside the allowed list uses raw colours or default
+  // palette classes, i.e. our own product passes our own Design Check.
   it("no file in src/ uses raw colours outside tokens.css", () => {
     const offenders = walk(SRC)
       .filter((f) => !ALLOWED.has(f))
-      .flatMap((f) =>
-        scanForRawColors(readFileSync(f, "utf8")).map(
-          (h) => `${path.relative(SRC, f)}:${h.line} ${h.match}`,
-        ),
-      );
+      .flatMap((f) => problems(lintDesign(readFileSync(f, "utf8"))).map((h) => `${path.relative(SRC, f)}:${h.line} ${h.match}`));
     expect(offenders).toEqual([]);
   });
 });

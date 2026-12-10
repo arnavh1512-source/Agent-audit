@@ -1,0 +1,26 @@
+export type Severity = "critical" | "warning" | "info";
+
+export type Issue = {
+  /** Stable identifier of the check, e.g. "title-missing". Used for grouping, scoring and fix prompts. */
+  id: string;
+  severity: Severity;
+  /** The page (or site URL for site-wide issues) the issue was found on. */
+  url: string;
+  /** Short human-readable sentence including the actual value found. */
+  detail: string;
+};
+
+export type PageData = {
+  url: string; // final URL of the page
+  title: string | null;
+  metaDescription: string | null;
+  robotsMeta: string; // combined content of <meta name="robots"> and <meta name="googlebot">
+  canonicals: string[]; // resolved, de-duplicated in order
+  h1Count: number;
+  og: { title: string | null; description: string | null; image: string | null; url: string | null };
+  jsonLd: string[]; // raw text of each <script type="application/ld+json">
+  images: { src: string; alt: string | null; decorative: boolean }[];
+  metaRefresh: string | null;
+  lang: string | null; // <html lang>
+  viewport: string | null; // <meta name="viewport"> content
+};

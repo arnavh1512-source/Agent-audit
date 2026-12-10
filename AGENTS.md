@@ -26,6 +26,7 @@ These Claude Code skills are installed from Arnav's starred repos (see PLAN.md Â
 | SEO rules and real-site audits | `seo-technical`, `seo-page`, `seo-audit` | AgriciDaniel/claude-seo |
 | UI pages | `impeccable` (critique/audit), `frontend-ui-engineering` | pbakaus/impeccable, addyosmani |
 | Lighthouse milestone | `performance-optimization`, `accessibility-engineering` | addyosmani/agent-skills |
+| Add or change an audit check | `add-audit-check` (this repo: `.claude/skills/add-audit-check/`) | project skill |
 | Something broke | `debugging-and-error-recovery` / `systematic-debugging` | addyosmani, superpowers |
 
 Each PR's "How it was tested" section names the skills that ran and what they found. If a skill's advice conflicts with this file, **this file wins**.
@@ -53,6 +54,7 @@ Adapted from multica-ai/andrej-karpathy-skills (MIT), in our own words:
 - **Test both directions:** a faulty fixture must produce the expected issues, and `tests/fixtures/sites/clean` must produce **zero**.
 - **Show the test can fail:** for important tests, break the code once, confirm the test goes red, restore it, and mention it in the PR.
 - No real internet in tests. Use the local fixture server.
+- **Never hand-count expected lengths or positions** (characters, columns, indexes). Compute them with code, e.g. `text.indexOf("#fff") + 1`, or a one-off script whose output you paste. Added after this mistake repeated (AI-MISTAKES #14).
 
 ## Honesty rules
 - Never invent metrics, users, testimonials or results. Use `[PLACEHOLDER]` for anything not yet earned or measured.
