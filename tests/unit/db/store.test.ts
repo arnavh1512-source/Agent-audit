@@ -140,3 +140,15 @@ describe("retention", () => {
     expect(urls).toEqual(["https://p.supabase.co/rest/v1/rpc/delete_expired_reports"]);
   });
 });
+
+describe("supabase errors", () => {
+  // Proves: when Supabase refuses a request, its reason (not just the status) reaches the
+  // server log, so a 403 can be diagnosed, and our key never appears in the message.
+  it("includes Supabase's reason but not the key", async () => {
+    const fakeFetch = (async () =>
+      new Response(JSON.stringify({ code: "42501", message: "permission denied for function hit_rate_limit" }), { status: 403 })) as unknown as typeof fetch;
+    const store = createSupabaseStore("https://p.supabase.co", "sb_secret_TOPSECRET", fakeFetch);
+    await expect(store.hitRateLimit("a".repeat(64), 3600, 5)).rejects.toThrow(/403: .*permission denied for function hit_rate_limit/);
+    await expect(store.hitRateLimit("a".repeat(64), 3600, 5)).rejects.not.toThrow(/TOPSECRET/);
+  });
+});
