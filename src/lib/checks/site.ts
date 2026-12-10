@@ -15,7 +15,8 @@ export type SiteData = {
 };
 
 const isOk = (s: UrlStatus) => s.error === null && s.status !== null && s.status >= 200 && s.status < 300;
-const list = (urls: string[], max = 3) => urls.slice(0, max).join(", ") + (urls.length > max ? ` and ${urls.length - max} more` : "");
+/** Every URL, never cut short: a report must list everything to fix in one go (spec 21). */
+const list = (urls: string[]) => urls.join(", ");
 
 function duplicates(pages: PageData[], pick: (p: PageData) => string | null): [string, string[]][] {
   const groups = new Map<string, string[]>();
@@ -31,15 +32,23 @@ function duplicates(pages: PageData[], pick: (p: PageData) => string | null): [s
 export function runSiteChecks(site: SiteData): Issue[] {
   const issues: Issue[] = [];
   const add = (id: string, severity: Severity, url: string, detail: string) => issues.push({ id, severity, url, detail });
+  const pageByUrl = new Map(site.pages.map((p) => [p.url, p]));
 
-  // Duplicates
-  for (const [title, urls] of duplicates(site.pages, (p) => p.title))
-    add("title-duplicate", "warning", urls[0], `${urls.length} pages share the title "${title}": ${list(urls, 5)}`);
+  // Duplicates: one issue per affected page, naming all the others, so every page to fix is listed.
+  const others = (urls: string[], url: string) => urls.filter((u) => u !== url);
+  const plural = (n: number) => `${n} other page${n === 1 ? "" : "s"}`;
+  for (const [, urls] of duplicates(site.pages, (p) => p.title))
+    for (const url of urls) {
+      const o = others(urls, url);
+      add("title-duplicate", "warning", url, `This page's title "${pageByUrl.get(url)!.title}" is also used by ${plural(o.length)}: ${list(o)}`);
+    }
   for (const [, urls] of duplicates(site.pages, (p) => p.metaDescription))
-    add("meta-description-duplicate", "warning", urls[0], `${urls.length} pages share the same meta description: ${list(urls, 5)}`);
+    for (const url of urls) {
+      const o = others(urls, url);
+      add("meta-description-duplicate", "warning", url, `This page's meta description is also used by ${plural(o.length)}: ${list(o)}`);
+    }
 
   // Canonical targets
-  const pageByUrl = new Map(site.pages.map((p) => [p.url, p]));
   for (const p of site.pages) {
     if (p.canonicals.length !== 1 || p.canonicals[0] === p.url) continue;
     const target = site.canonicalStatus.get(p.canonicals[0]);

@@ -9,8 +9,6 @@ import { SEVERITY_LABEL } from "@/lib/report/catalog";
 import { scoreBand } from "@/lib/report/band";
 import { PENALTY } from "@/lib/report/score";
 
-const MAX_ISSUES_SHOWN = 50;
-
 const severityStyles: Record<Severity, string> = {
   critical: "bg-critical-subtle text-critical",
   warning: "bg-warning-subtle text-warning",
@@ -102,14 +100,14 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
                     <h3 className="text-sm font-semibold">Where</h3>
                     {/* Scraped values are rendered as plain text (React escapes them). Never as HTML. */}
                     <ul className="mt-2 flex flex-col gap-2 text-sm">
-                      {entry.issues.slice(0, MAX_ISSUES_SHOWN).map((issue, i) => (
+                      {/* Every occurrence, never cut short (spec 21); the section stays collapsed until opened. */}
+                      {entry.issues.map((issue, i) => (
                         <li key={i} className="break-words">
                           <span className="font-mono text-muted-foreground">{issue.url}</span>
                           <br />
                           {issue.detail}
                         </li>
                       ))}
-                      {entry.issues.length > MAX_ISSUES_SHOWN && <li>…and {entry.issues.length - MAX_ISSUES_SHOWN} more</li>}
                     </ul>
                     {entry.fixPrompt && (
                       <>

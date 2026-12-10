@@ -42,9 +42,11 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
       ["warning", "clickjacking-unprotected", "/"],
       ["warning", "csp-missing", "/"],
       ["warning", "meta-description-duplicate", "/a"],
+      ["warning", "meta-description-duplicate", "/b"],
       ["warning", "redirect-chain", "/old"],
       ["warning", "sitemap-missing", ""],
       ["warning", "title-duplicate", "/a"],
+      ["warning", "title-duplicate", "/b"],
       ["info", "canonical-points-elsewhere", "/canon-broken"],
       ["info", "canonical-points-elsewhere", "/loop-a"],
       ["info", "canonical-points-elsewhere", "/loop-b"],
@@ -56,7 +58,7 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
     expect(detail("redirect-chain")).toBe(`${o}/old takes 2 redirects: ${o}/old (301) → ${o}/older (301) → ${o}/a. Linked from ${o}/.`);
     expect(detail("canonical-loop")).toBe(`Canonicals point in a circle: ${o}/loop-a → ${o}/loop-b → ${o}/loop-a`);
     expect(detail("canonical-target-broken")).toBe(`The canonical ${o}/gone returns 404.`);
-    expect(detail("title-duplicate")).toBe(`2 pages share the title "Duplicate Title Shared By Two Fixture Pages": ${o}/a, ${o}/b`);
+    expect(detail("title-duplicate")).toBe(`This page's title "Duplicate Title Shared By Two Fixture Pages" is also used by 1 other page: ${o}/b`);
   });
 
   // Proves: the link-check budget holds, and the overflow is reported instead of silently dropped.
