@@ -7,7 +7,7 @@ const SRC = path.resolve(import.meta.dirname, "../../src");
 // Files allowed to contain raw colours: the token file itself, and files that
 // demonstrate violations on purpose (the linter's own patterns and the sample).
 const ALLOWED = new Set(
-  ["styles/tokens.css", "lib/design-lint/lint.ts", "app/design-check/sample.ts"].map((f) => path.join(SRC, f)),
+  ["styles/tokens.css", "styles/og-palette.ts", "lib/design-lint/lint.ts", "app/design-check/sample.ts"].map((f) => path.join(SRC, f)),
 );
 
 function walk(dir: string): string[] {

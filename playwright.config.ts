@@ -29,7 +29,9 @@ export default defineConfig({
       url: `http://127.0.0.1:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
-      env: { AGENT_AUDIT_TEST_ALLOW_LOOPBACK: "1" },
+      // NEXT_PUBLIC_SITE_URL makes canonicals, the sitemap and og:url match the test address,
+      // so the "audit ourselves" test sees the same URLs a real deployment would.
+      env: { AGENT_AUDIT_TEST_ALLOW_LOOPBACK: "1", NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${PORT}` },
     },
   ],
 });
