@@ -2,7 +2,8 @@
  * Serves a fixture website from tests/fixtures/sites/<name>/ over real HTTP.
  * - "/about" → about.html, "/blog/" → blog/index.html, plain files by extension.
  * - "{{PORT}}" inside HTML/XML/TXT files is replaced with the server's port, so
- *   fixtures can contain absolute links to other test hostnames.
+ *   fixtures can contain absolute links to other test hostnames. When the request's
+ *   Host is 127.0.0.1:<port>, "site.test:<port>" is rewritten to that host.
  * - Optional _config.json: { "routes": { "/path": { status, redirect, delayMs, headers } } }
  * - Records every request path and the maximum number of requests in flight.
  */
@@ -29,9 +30,9 @@ export type FixtureServer = {
   close: () => Promise<void>;
 };
 
-export const FIXTURES_DIR = path.resolve(__dirname, "../fixtures/sites");
+export const FIXTURES_DIR = path.resolve(import.meta.dirname, "../fixtures/sites");
 
-export async function startFixtureServer(site: string): Promise<FixtureServer> {
+export async function startFixtureServer(site: string, listenPort = 0): Promise<FixtureServer> {
   const root = path.join(FIXTURES_DIR, site);
   const configPath = path.join(root, "_config.json");
   const routes: Record<string, RouteConfig> = existsSync(configPath)
@@ -75,14 +76,20 @@ export async function startFixtureServer(site: string): Promise<FixtureServer> {
       const ext = path.extname(file);
       const type = TYPES[ext] ?? "application/octet-stream";
       let body: Buffer | string = readFileSync(file);
-      if (/^(text|application\/xml)/.test(type)) body = body.toString("utf8").replaceAll("{{PORT}}", String(port));
+      if (/^(text|application\/xml)/.test(type)) {
+        body = body.toString("utf8").replaceAll("{{PORT}}", String(port));
+        // Requested as 127.0.0.1:<port> (Playwright e2e, where the app can't resolve
+        // *.test names): point the fixture's own absolute URLs at that host too.
+        const host = req.headers.host ?? "";
+        if (host.startsWith("127.0.0.1:")) body = body.replaceAll(`site.test:${port}`, host);
+      }
       res.writeHead(route.status ?? 200, { "content-type": type, ...route.headers });
       res.end(body);
     } finally {
       inFlight--;
     }
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise<void>((r) => server.listen(listenPort, "127.0.0.1", r));
   port = (server.address() as AddressInfo).port;
 
   return {

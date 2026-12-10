@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- A hostile page: its title tries to inject HTML into OUR report page. -->
+  <title><img src=x onerror="window.__xss=1">Hostile title &lt;script&gt;window.__xss=2&lt;/script&gt;</title>
+</head>
+<body><h1>Hostile</h1></body>
+</html>
