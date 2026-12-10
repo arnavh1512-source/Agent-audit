@@ -125,7 +125,7 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
                           <h3 className="text-sm font-semibold">Fix prompt for Claude Code</h3>
                           <CopyButton text={entry.fixPrompt} label="Copy prompt" />
                         </div>
-                        <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-surface-muted p-3 font-mono text-sm">{entry.fixPrompt}</pre>
+                        <pre tabIndex={0} aria-label={`Fix prompt: ${entry.title}`} className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-surface-muted p-3 font-mono text-sm">{entry.fixPrompt}</pre>
                       </>
                     )}
                   </div>

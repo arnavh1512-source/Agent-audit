@@ -39,15 +39,16 @@ export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, getTheme, () => null);
   const next: Theme = theme === "dark" ? "light" : "dark";
 
+  // The accessible name is the visible text ("Dark mode"), so voice-control users can
+  // say what they see (WCAG 2.5.3 Label in Name). " mode" is visually hidden on small screens.
   return (
     <button
       type="button"
       onClick={() => setTheme(next)}
-      aria-label={theme ? `Switch to ${next} theme` : "Toggle theme"}
       className="whitespace-nowrap rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-foreground hover:bg-surface-muted sm:px-3"
     >
-      {theme === null ? "Theme" : theme === "dark" ? "Light" : "Dark"}
-      <span className="hidden sm:inline">{theme === null ? "" : " mode"}</span>
+      {theme === null ? "Theme" : next === "dark" ? "Dark" : "Light"}
+      {theme !== null && <span className="sr-only sm:not-sr-only"> mode</span>}
     </button>
   );
 }

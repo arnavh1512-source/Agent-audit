@@ -109,7 +109,7 @@ export function DesignCheck() {
                 <h3 className="font-semibold">Fix prompt for Claude Code</h3>
                 <CopyButton text={fixPrompt(found)} label="Copy prompt" />
               </div>
-              <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-surface-muted p-3 font-mono text-sm">{fixPrompt(found)}</pre>
+              <pre tabIndex={0} aria-label="Fix prompt" className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-surface-muted p-3 font-mono text-sm">{fixPrompt(found)}</pre>
             </div>
           )}
         </section>
