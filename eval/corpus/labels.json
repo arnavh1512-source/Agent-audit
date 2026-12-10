@@ -1,0 +1,184 @@
+{
+  "clean": {
+    "url": "https://eval.test/clean",
+    "labels": {}
+  },
+  "clean-2": {
+    "url": "https://eval.test/clean-2",
+    "labels": {}
+  },
+  "title-missing": {
+    "url": "https://eval.test/title-missing",
+    "labels": {
+      "title-missing": "No <title> element."
+    }
+  },
+  "title-long": {
+    "url": "https://eval.test/title-long",
+    "labels": {
+      "title-too-long": "Title is over 60 characters."
+    }
+  },
+  "title-short": {
+    "url": "https://eval.test/title-short",
+    "labels": {
+      "title-too-short": "Title is under 30 characters."
+    }
+  },
+  "title-emoji": {
+    "url": "https://eval.test/title-emoji",
+    "labels": {}
+  },
+  "title-svg-only": {
+    "url": "https://eval.test/title-svg-only",
+    "labels": {
+      "title-missing": "The only <title> is inside an SVG in the body; that is not the page title."
+    }
+  },
+  "desc-missing": {
+    "url": "https://eval.test/desc-missing",
+    "labels": {
+      "description-missing": "No meta description."
+    }
+  },
+  "desc-long": {
+    "url": "https://eval.test/desc-long",
+    "labels": {
+      "description-too-long": "Description is over 160 characters."
+    }
+  },
+  "h1-missing": {
+    "url": "https://eval.test/h1-missing",
+    "labels": {
+      "h1-missing": "No <h1>."
+    }
+  },
+  "h1-multiple": {
+    "url": "https://eval.test/h1-multiple",
+    "labels": {
+      "h1-multiple": "Two <h1> elements."
+    }
+  },
+  "canonical-missing": {
+    "url": "https://eval.test/canonical-missing",
+    "labels": {
+      "canonical-missing": "No canonical link."
+    }
+  },
+  "canonical-relative-self": {
+    "url": "https://eval.test/canonical-relative-self",
+    "labels": {}
+  },
+  "canonical-elsewhere": {
+    "url": "https://eval.test/canonical-elsewhere",
+    "labels": {
+      "canonical-elsewhere": "Canonical names a different page."
+    }
+  },
+  "canonical-trailing-slash": {
+    "url": "https://eval.test/canonical-trailing-slash",
+    "labels": {
+      "canonical-elsewhere": "/x and /x/ are different URLs."
+    }
+  },
+  "noindex-meta": {
+    "url": "https://eval.test/noindex-meta",
+    "labels": {
+      "noindex": "robots meta says noindex."
+    }
+  },
+  "noindex-googlebot": {
+    "url": "https://eval.test/noindex-googlebot",
+    "labels": {
+      "noindex": "googlebot meta says noindex."
+    }
+  },
+  "max-image-preview": {
+    "url": "https://eval.test/max-image-preview",
+    "labels": {}
+  },
+  "noindex-header": {
+    "url": "https://eval.test/noindex-header",
+    "labels": {
+      "noindex": "X-Robots-Tag header says noindex."
+    },
+    "headers": {
+      "x-robots-tag": "noindex"
+    }
+  },
+  "img-alt-missing": {
+    "url": "https://eval.test/img-alt-missing",
+    "labels": {
+      "img-alt-missing": "An <img> has no alt attribute."
+    }
+  },
+  "img-alt-empty": {
+    "url": "https://eval.test/img-alt-empty",
+    "labels": {}
+  },
+  "lang-missing": {
+    "url": "https://eval.test/lang-missing",
+    "labels": {
+      "lang-missing": "<html> has no lang."
+    }
+  },
+  "lang-empty": {
+    "url": "https://eval.test/lang-empty",
+    "labels": {
+      "lang-missing": "lang is empty, which declares no language."
+    }
+  },
+  "viewport-missing": {
+    "url": "https://eval.test/viewport-missing",
+    "labels": {
+      "viewport-missing": "No viewport meta."
+    }
+  },
+  "og-image-missing": {
+    "url": "https://eval.test/og-image-missing",
+    "labels": {
+      "og-image-missing": "No og:image."
+    }
+  },
+  "jsonld-invalid": {
+    "url": "https://eval.test/jsonld-invalid",
+    "labels": {
+      "jsonld-invalid": "Trailing comma: not valid JSON."
+    }
+  },
+  "jsonld-graph": {
+    "url": "https://eval.test/jsonld-graph",
+    "labels": {}
+  },
+  "og-url-mismatch": {
+    "url": "https://eval.test/og-url-mismatch",
+    "labels": {
+      "og-url-mismatch": "og:url differs from the canonical."
+    }
+  },
+  "meta-refresh": {
+    "url": "https://eval.test/meta-refresh",
+    "labels": {
+      "meta-refresh": "meta refresh redirect."
+    }
+  },
+  "mixed-script": {
+    "url": "https://eval.test/mixed-script",
+    "labels": {
+      "mixed-content": "HTTPS page loads a script over http://."
+    }
+  },
+  "http-link-only": {
+    "url": "https://eval.test/http-link-only",
+    "labels": {}
+  },
+  "multi-problem": {
+    "url": "https://eval.test/multi-problem",
+    "labels": {
+      "title-too-short": "4 characters.",
+      "description-missing": "No meta description.",
+      "h1-missing": "No <h1>.",
+      "viewport-missing": "No viewport meta."
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "_comment": "Spec 19: the shared categories and how each tool names them. Reviewed by hand; tests/unit/eval.test.ts checks every category is mapped for both tools.",
+  "title-missing":        { "agentAudit": ["title-missing"],              "claudeSeo": ["missing-title"] },
+  "title-too-long":       { "agentAudit": ["title-too-long"],             "claudeSeo": ["title-too-long"] },
+  "title-too-short":      { "agentAudit": ["title-too-short"],            "claudeSeo": ["title-too-short"] },
+  "description-missing":  { "agentAudit": ["meta-description-missing"],   "claudeSeo": ["missing-meta-description"] },
+  "description-too-long": { "agentAudit": ["meta-description-too-long"],  "claudeSeo": ["meta-description-too-long"] },
+  "h1-missing":           { "agentAudit": ["h1-missing"],                 "claudeSeo": ["missing-h1"] },
+  "h1-multiple":          { "agentAudit": ["h1-multiple"],                "claudeSeo": ["multiple-h1"] },
+  "canonical-missing":    { "agentAudit": ["canonical-missing"],          "claudeSeo": ["missing-canonical"] },
+  "canonical-elsewhere":  { "agentAudit": ["canonical-points-elsewhere"], "claudeSeo": ["canonical-points-elsewhere"] },
+  "noindex":              { "agentAudit": ["noindex"],                    "claudeSeo": ["noindex", "noindex-header"] },
+  "img-alt-missing":      { "agentAudit": ["img-alt-missing"],            "claudeSeo": ["images-missing-alt"] },
+  "lang-missing":         { "agentAudit": ["html-lang-missing"],          "claudeSeo": ["missing-lang"] },
+  "viewport-missing":     { "agentAudit": ["viewport-missing"],           "claudeSeo": ["missing-viewport"] },
+  "og-image-missing":     { "agentAudit": ["og-image-missing"],           "claudeSeo": ["missing-og-image"] },
+  "jsonld-invalid":       { "agentAudit": ["jsonld-invalid"],             "claudeSeo": ["invalid-jsonld"] },
+  "og-url-mismatch":      { "agentAudit": ["og-url-mismatch"],            "claudeSeo": ["og-url-differs-from-canonical"] },
+  "meta-refresh":         { "agentAudit": ["meta-refresh"],               "claudeSeo": ["meta-refresh-redirect"] },
+  "mixed-content":        { "agentAudit": ["mixed-content"],              "claudeSeo": ["mixed-content"] }
+}
