@@ -132,6 +132,15 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          <div className="mt-12 max-w-3xl border-t border-border pt-8">
+            <p className="font-semibold">Or let your coding agent run it</p>
+            <p className="mt-1 text-muted-foreground">
+              Agent Audit is also an MCP server. Add it to Claude Code, and your agent can audit the site, fix what it finds, and audit again.
+            </p>
+            <p className="mt-3 rounded-md border border-border bg-surface p-3 font-mono text-xs leading-5 break-all">
+              <code>claude mcp add --transport http agent-audit {`${siteUrl()}/api/mcp`}</code>
+            </p>
+          </div>
         </div>
       </section>
 
