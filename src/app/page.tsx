@@ -147,7 +147,7 @@ export default function Home() {
               five audits an hour per visitor.
             </p>
             <a
-              href="https://github.com/arnavh1512-source/ai-crawler-/blob/main/SECURITY.md"
+              href="https://github.com/arnavh1512-source/Agent-audit/blob/main/SECURITY.md"
               className="mt-4 inline-block font-medium underline decoration-highlight decoration-[3px] underline-offset-4"
             >
               Read the security notes

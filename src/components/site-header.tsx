@@ -42,9 +42,9 @@ export function SiteFooter() {
         <nav aria-label="Project">
           <p className="font-semibold">Project</p>
           <ul className="mt-2 space-y-1.5 text-muted-foreground">
-            <li><a href="https://github.com/arnavh1512-source/ai-crawler-" className="hover:text-foreground">Source on GitHub</a></li>
-            <li><a href="https://github.com/arnavh1512-source/ai-crawler-/blob/main/SECURITY.md" className="hover:text-foreground">Security notes</a></li>
-            <li><a href="https://github.com/arnavh1512-source/ai-crawler-/blob/main/AI-MISTAKES.md" className="hover:text-foreground">What the agents got wrong</a></li>
+            <li><a href="https://github.com/arnavh1512-source/Agent-audit" className="hover:text-foreground">Source on GitHub</a></li>
+            <li><a href="https://github.com/arnavh1512-source/Agent-audit/blob/main/SECURITY.md" className="hover:text-foreground">Security notes</a></li>
+            <li><a href="https://github.com/arnavh1512-source/Agent-audit/blob/main/AI-MISTAKES.md" className="hover:text-foreground">What the agents got wrong</a></li>
           </ul>
         </nav>
       </div>

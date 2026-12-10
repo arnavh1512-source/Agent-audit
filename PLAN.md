@@ -1,7 +1,7 @@
 # Agent Audit — Project Plan
 
 > Status: **APPROVED 2026-12-09** ("do as the job asks for"). Decisions are recorded at the bottom of this file.
-> Repo: https://github.com/arnavh1512-source/ai-crawler-
+> Repo: https://github.com/arnavh1512-source/Agent-audit
 > Author: Arnav (directing AI coding agents) · Plan drafted with Claude Code
 
 ---
