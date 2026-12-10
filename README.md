@@ -39,6 +39,26 @@ POST /api/audit {url}
 - **Every outbound request goes through one SSRF-safe fetcher**: http(s) only, default ports, every DNS answer must be public, DNS pinning (no rebinding), every redirect re-checked, timeouts and a size cap. See [SECURITY.md](SECURITY.md).
 - **Stack:** Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS v4 with OKLCH semantic tokens ([DESIGN.md](DESIGN.md)), Supabase Postgres, Vercel.
 
+## Use it from Claude Code, Cursor or any MCP client
+
+Agent Audit is also an **MCP server**, so an AI coding agent can audit a site itself, read the issues and apply the fix prompts, then audit again to check its work ([spec 16](specs/16-mcp-server.md)).
+
+```bash
+claude mcp add --transport http agent-audit https://ai-crawler-seven.vercel.app/api/mcp
+```
+
+Other clients (Cursor, Codex, VS Code): add a remote **Streamable HTTP** server with the URL `https://ai-crawler-seven.vercel.app/api/mcp`.
+
+| Tool | What it does |
+|---|---|
+| `audit_site(url)` | Audits up to 30 pages and returns the score, every issue with affected URLs, and a fix prompt per issue (10–60 s) |
+| `get_report(id)` | Reads a saved report (kept for 30 days) |
+| `check_design(code)` | Design Check: finds hard-coded colours and Tailwind palette classes in pasted code |
+
+Then ask your agent something like: *"Audit https://my-site.example with agent-audit and fix the critical issues."*
+
+It has the same protections as the website: the SSRF-safe fetcher, the same 5 audits per hour per IP (shared with the website), and input size limits. Text quoted from audited sites is returned inside a marked data block, with a note telling the agent it's data, not instructions.
+
 ## Run it locally
 
 ```bash
@@ -85,7 +105,7 @@ This is a project about **directing AI agents and checking their work**, so the 
 2. **A background job queue** (Vercel Queues/Workflows) so audits don't run inside the request, with progress streaming to the page.
 3. **Scheduled re-audits** with a diff ("2 new problems since last week"), and a GitHub Action that fails a PR when the score drops.
 4. **More checks:** `lang` attribute, orphan pages (in the sitemap but not linked), hreflang, image sizes, mixed content.
-5. **An MCP server** so coding agents can call `audit_site` themselves and fix what they find.
+5. **MCP V2:** live progress during an audit, and a local `npx` version for clients that can't use remote servers.
 6. **An Azure deployment path** (App Service with `output: "standalone"`), matching where many teams deploy.
 
 ## Credits and references
