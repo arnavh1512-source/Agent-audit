@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { runAudit } from "@/lib/audit/run";
+import { buildReport } from "@/lib/report/build";
 import { safeFetch } from "@/lib/security/safe-fetch";
 import { startFixtureServer, TEST_FETCH_OPTIONS, type FixtureServer } from "../../helpers/fixture-server";
 
@@ -80,6 +81,18 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
     expect(detail("canonical-loop")).toBe(`Canonicals point in a circle: ${o}/loop-a → ${o}/loop-b → ${o}/loop-a`);
     expect(detail("canonical-target-broken")).toBe(`The canonical ${o}/gone returns 404.`);
     expect(detail("title-duplicate")).toBe(`This page's title "Duplicate Title Shared By Two Fixture Pages" is also used by 1 other page: ${o}/b`);
+  });
+
+  // Proves (spec 21, T1, the convergence test): one audit lists everything. "faulty-fixed"
+  // is the faulty site with every reported issue fixed by following its fix prompt
+  // literally (no extra knowledge). Its audit scores 100 with zero issues, so there is no
+  // second wave of problems that only appears after the first wave is fixed.
+  it("fixing everything one report lists gives 100", async () => {
+    server = await startFixtureServer("faulty-fixed");
+    const res = await runAudit(`${server.origin()}/`, options());
+    expect(res.issues).toEqual([]);
+    expect(buildReport(res.issues, res.crawl.siteOrigin, res.coverage).score).toBe(100);
+    expect(res.coverage.complete).toBe(true);
   });
 
   // Proves: the link-check budget holds, and the overflow is reported instead of silently dropped.
