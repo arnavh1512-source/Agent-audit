@@ -13,8 +13,7 @@ export function createMemoryStore(now: () => number = Date.now): ReportStore {
       if (!REPORT_ID.test(id)) return null;
       const r = reports.get(id);
       if (!r || r.expiresAt <= now()) return null;
-      const { expiresAt: _expiresAt, ...rest } = r;
-      return rest;
+      return { id: r.id, targetUrl: r.targetUrl, finalUrl: r.finalUrl, score: r.score, pagesAudited: r.pagesAudited, createdAt: r.createdAt, meta: r.meta, report: r.report };
     },
     async hitRateLimit(key, windowSeconds, limit): Promise<RateLimitResult> {
       const t = now();
