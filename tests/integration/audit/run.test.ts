@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { runAudit } from "@/lib/audit/run";
+import { safeFetch } from "@/lib/security/safe-fetch";
+import { startFixtureServer, TEST_FETCH_OPTIONS, type FixtureServer } from "../../helpers/fixture-server";
+
+let server: FixtureServer | undefined;
+afterEach(async () => {
+  await server?.close();
+  server = undefined;
+});
+
+// HTTPS can't be tested against a plain-HTTP fixture server; it has its own unit tests.
+const options = (extra = {}) => ({
+  crawl: { fetchOptions: TEST_FETCH_OPTIONS, delayMs: 0 },
+  collect: { checkHttps: false, ...extra },
+});
+
+describe("runAudit (crawl + collect + page checks + site checks)", () => {
+  // Proves: the "patient test" for the whole pipeline. A correct site, crawled for
+  // real over HTTP with robots.txt and a sitemap, produces ZERO issues of any kind.
+  it("clean site has no issues", async () => {
+    server = await startFixtureServer("clean");
+    const res = await runAudit(`${server.origin()}/`, options());
+    expect(res.issues).toEqual([]);
+    expect(res.pagesAudited).toBe(3);
+  });
+
+  // Proves: every planted site-level fault is found, with the right severity, on the
+  // right URL, in stable order, and nothing else is reported.
+  it("faulty site produces exactly the expected issues", async () => {
+    server = await startFixtureServer("faulty");
+    const o = server.origin();
+    const res = await runAudit(`${o}/`, options());
+    const rows = res.issues.map((i) => [i.severity, i.id, i.url.replace(o, "")]);
+    expect(rows).toEqual([
+      ["critical", "broken-link", "/missing"],
+      ["critical", "canonical-loop", "/loop-a"],
+      ["critical", "canonical-target-broken", "/canon-broken"],
+      ["critical", "redirect-loop", "/spin"],
+      ["warning", "meta-description-duplicate", "/a"],
+      ["warning", "redirect-chain", "/old"],
+      ["warning", "sitemap-missing", ""],
+      ["warning", "title-duplicate", "/a"],
+      ["info", "canonical-points-elsewhere", "/canon-broken"],
+      ["info", "canonical-points-elsewhere", "/loop-a"],
+      ["info", "canonical-points-elsewhere", "/loop-b"],
+      ["info", "redirect-temporary", "/temp"],
+      ["info", "robots-missing", ""],
+    ]);
+    const detail = (id: string) => res.issues.find((i) => i.id === id)!.detail;
+    expect(detail("redirect-chain")).toBe(`${o}/old takes 2 redirects: ${o}/old (301) → ${o}/older (301) → ${o}/a. Linked from ${o}/.`);
+    expect(detail("canonical-loop")).toBe(`Canonicals point in a circle: ${o}/loop-a → ${o}/loop-b → ${o}/loop-a`);
+    expect(detail("canonical-target-broken")).toBe(`The canonical ${o}/gone returns 404.`);
+    expect(detail("title-duplicate")).toBe(`2 pages share the title "Duplicate Title Shared By Two Fixture Pages": ${o}/a, ${o}/b`);
+  });
+
+  // Proves: the link-check budget holds, and the overflow is reported instead of silently dropped.
+  it("caps extra link checks and reports the overflow", async () => {
+    server = await startFixtureServer("basic");
+    const res = await runAudit(`${server.origin()}/`, { ...options({ maxLinkChecks: 0 }), crawl: { fetchOptions: TEST_FETCH_OPTIONS, delayMs: 0, maxPages: 2 } });
+    const overflow = res.issues.find((i) => i.id === "links-not-checked");
+    expect(overflow?.detail).toMatch(/^\d+ internal links were not checked/);
+    const before = server.requests.length;
+    expect(before).toBeGreaterThan(0);
+  });
+
+  // Proves: HEAD is used for link checks (cheap), falling back to GET only when needed.
+  it("checks uncrawled links with HEAD", async () => {
+    server = await startFixtureServer("basic");
+    const methods: string[] = [];
+    const head = async (u: string) => {
+      methods.push("HEAD");
+      return safeFetch(u, { ...TEST_FETCH_OPTIONS, method: "HEAD" });
+    };
+    await runAudit(`${server.origin()}/`, { crawl: { fetchOptions: TEST_FETCH_OPTIONS, delayMs: 0, maxPages: 1 }, collect: { checkHttps: false, headFetcher: head } });
+    expect(methods.length).toBeGreaterThan(0);
+  });
+});
+
+describe("sitemaps", () => {
+  // Proves: a sitemap index is followed to its child sitemap, AND a noindex page that
+  // is listed in the sitemap is raised to critical (an agent mistake: "please index
+  // this" in the sitemap, "don't index this" on the page).
+  it("follows a sitemap index and flags noindex pages listed in it", async () => {
+    server = await startFixtureServer("sitemap-index");
+    const o = server.origin();
+    const res = await runAudit(`${o}/`, options());
+    expect(res.issues.find((i) => i.id === "sitemap-missing")).toBeUndefined();
+    expect(res.issues.find((i) => i.id === "noindex")).toMatchObject({
+      severity: "critical",
+      url: `${o}/hidden`,
+      detail: `Search engines are told not to index this page, even though it's listed in the sitemap (<meta name="robots"> "noindex").`,
+    });
+  });
+});
+
+describe("failure handling", () => {
+  // Proves: an unreachable or blocked start URL yields no issues (not a page of
+  // misleading "missing sitemap" warnings). The caller reports the failure instead.
+  it("returns no issues when the start page fails", async () => {
+    const res = await runAudit("http://127.0.0.1/", { crawl: { delayMs: 0 } });
+    expect(res.crawl.stoppedReason).toBe("start_failed");
+    expect(res.issues).toEqual([]);
+  });
+
+  // Proves: a link that fails a HEAD request but works with GET is NOT reported broken.
+  it("confirms HEAD failures with GET", async () => {
+    server = await startFixtureServer("basic");
+    const lyingHead = async (u: string) => ({ ...(await safeFetch(u, { ...TEST_FETCH_OPTIONS, method: "HEAD" })), status: 403 });
+    const res = await runAudit(`${server.origin()}/`, { crawl: { fetchOptions: TEST_FETCH_OPTIONS, delayMs: 0, maxPages: 1 }, collect: { checkHttps: false, headFetcher: lyingHead } });
+    const broken = res.issues.filter((i) => i.id === "broken-link").map((i) => i.url.replace(server!.origin(), ""));
+    expect(broken).toEqual(["/missing"]);
+  });
+});

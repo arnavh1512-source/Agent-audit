@@ -1,0 +1,20 @@
+{
+  "routes": {
+    "/old": {
+      "redirect": "/older",
+      "status": 301
+    },
+    "/older": {
+      "redirect": "/a",
+      "status": 301
+    },
+    "/temp": {
+      "redirect": "/b",
+      "status": 302
+    },
+    "/spin": {
+      "redirect": "/spin",
+      "status": 301
+    }
+  }
+}
