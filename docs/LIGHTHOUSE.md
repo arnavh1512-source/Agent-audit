@@ -35,7 +35,15 @@ These scores were measured before the redesign in PR #15. Re-run after big UI ch
 | `/design-check` | 99 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
 | `/report/<id>` | **86** / 100 / 100 / 63 | 100 / 100 / 100 / 63 |
 
-**Report page, mobile performance 86:** caused entirely by layout shift (CLS 0.245, score 0.51). The loading placeholder was smaller than the real summary card, so the content (and footer) jumped when the report streamed in. FCP 0.9 s, TBT 50 ms and server response 30 ms were all fine. **Fixed in PR #23** (a same-size placeholder and reserved screen height); a local run after the fix measured CLS 0 and performance 99. [PLACEHOLDER: re-run on production after #23 is deployed.]
+**Report page, mobile performance 86:** caused entirely by layout shift (CLS 0.245, score 0.51). The loading placeholder was smaller than the real summary card, so the content (and footer) jumped when the report streamed in. FCP 0.9 s, TBT 50 ms and server response 30 ms were all fine. **Fixed in PR #23** (a same-size placeholder and reserved screen height); a local run after the fix measured CLS 0 and performance 99.
+
+**Re-run on production after PR #23 (2026-12-10):** a fresh live audit (Agent Audit auditing its own site: 100/100, zero issues), then Lighthouse 13.8.0 on that report page:
+
+| Page | Mobile P / A / BP / SEO | Desktop P / A / BP / SEO |
+|---|---|---|
+| `/report/<id>` | **96** / 100 / 100 / 63 | 100 / 100 / 100 / 63 |
+
+CLS is now **0** on both mobile and desktop (was 0.245). Mobile: FCP 0.9 s, LCP 2.1 s, TBT 180 ms; the remaining points are Total Blocking Time from React hydration, as on the other pages.
 
 SEO 63 on report pages is intentional (`noindex`), as explained above.
 

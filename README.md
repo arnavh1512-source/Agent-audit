@@ -75,7 +75,7 @@ This is a project about **directing AI agents and checking their work**, so the 
 
 ## Results
 
-- **Lighthouse on production (2026-12-10):** 98–100 in all four categories on `/`, `/audit` and `/design-check`, mobile and desktop. Report pages: SEO 63 on purpose (`noindex`); mobile performance 86 from a layout shift, fixed in PR #23. Details: [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md).
+- **Lighthouse on production (2026-12-10):** 98–100 in all four categories on `/`, `/audit` and `/design-check`, mobile and desktop. Report pages: SEO 63 on purpose (`noindex`); mobile performance went from 86 to 96 after PR #23 removed a layout shift (CLS 0.245 → 0). Details: [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md).
 - **Self-audit on production (2026-12-10):** Agent Audit audited its own live site over HTTPS: **100/100, zero issues** ([report](https://ai-crawler-seven.vercel.app/report/5dCtEkv2bVyu), expires after 30 days).
 - **Real-site audits** (dental clinic and portfolio, before and after): [PLACEHOLDER: docs/real-site-audits.md, to be done].
 
