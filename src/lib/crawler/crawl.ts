@@ -30,7 +30,15 @@ export type CrawlResult = {
   stoppedReason: "complete" | "max_pages" | "deadline" | "robots_unavailable" | "start_failed";
 };
 
+export type ProgressEvent =
+  | { phase: "crawl"; pages: number; maxPages: number; url: string }
+  | { phase: "links"; done: number; total: number }
+  | { phase: "checks" }
+  | { phase: "saving" };
+
 export type CrawlOptions = {
+  /** Called after each page is fetched (for live progress in the UI). */
+  onProgress?: (event: ProgressEvent) => void;
   maxPages?: number;
   concurrency?: number;
   delayMs?: number;
@@ -100,6 +108,8 @@ export async function crawl(startUrl: string, options: CrawlOptions = {}): Promi
 
   // 1. Start page decides the site (after redirects).
   const first = await fetchPage(start, 0, fetcher);
+  let fetched = 1;
+  opts.onProgress?.({ phase: "crawl", pages: fetched, maxPages: opts.maxPages, url: first.finalUrl });
   const siteOrigin = new URL(first.finalUrl).origin;
   const siteHost = new URL(first.finalUrl).hostname;
   const pages: CrawledPage[] = [first];
@@ -155,6 +165,7 @@ export async function crawl(startUrl: string, options: CrawlOptions = {}): Promi
       pages.push(null as unknown as CrawledPage);
       const page = await fetchPage(next.url, next.depth, fetcher);
       pages[placeholder] = page;
+      opts.onProgress?.({ phase: "crawl", pages: ++fetched, maxPages: opts.maxPages, url: page.finalUrl });
       if (page.finalUrl !== page.url) {
         const already = pages.some((p, i) => i !== placeholder && p && !p.duplicateOf && p.finalUrl === page.finalUrl);
         if (already) {

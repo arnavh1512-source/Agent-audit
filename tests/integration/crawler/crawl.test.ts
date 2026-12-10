@@ -130,3 +130,21 @@ describe("crawl", () => {
     expect(res.pages[0].error).toBe("blocked");
   });
 });
+
+describe("progress", () => {
+  // Proves: progress is real. One "crawl" event per fetched page, with counts that
+  // go up by one and the actual page URL, ending at the total number of pages.
+  it("reports one crawl event per fetched page", async () => {
+    server = await startFixtureServer("basic");
+    const events: { pages: number; url: string }[] = [];
+    const res = await crawl(`${server.origin()}/`, {
+      ...fast,
+      concurrency: 1,
+      onProgress: (e) => {
+        if (e.phase === "crawl") events.push({ pages: e.pages, url: e.url });
+      },
+    });
+    expect(events.map((e) => e.pages)).toEqual(res.pages.map((_, i) => i + 1));
+    expect(events.map((e) => e.url)).toEqual(res.pages.map((p) => p.finalUrl));
+  });
+});

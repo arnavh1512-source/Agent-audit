@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import type { CrawlResult, CrawledPage } from "@/lib/crawler/crawl";
+import type { CrawlResult, CrawledPage, ProgressEvent } from "@/lib/crawler/crawl";
 import type { Fetcher } from "@/lib/crawler/robots";
 import { isSameSite, normalizeUrl } from "@/lib/crawler/url";
 import { safeFetch, SafeFetchError, type RedirectHop, type SafeFetchOptions } from "@/lib/security/safe-fetch";
@@ -32,6 +32,7 @@ export type CollectOptions = {
   maxLinkChecks?: number;
   concurrency?: number;
   checkHttps?: boolean;
+  onProgress?: (event: ProgressEvent) => void;
 };
 
 export const COLLECT_DEFAULTS = { maxLinkChecks: 150, concurrency: 3, checkHttps: true } as const;
@@ -156,8 +157,11 @@ export async function collect(crawl: CrawlResult, options: CollectOptions = {}):
     (u) => !known.has(u) && !skippedByRobots.has(u) && isSameSite(u, siteHost),
   );
   const budgeted = toCheck.slice(0, opts.maxLinkChecks);
+  let done = 0;
+  opts.onProgress?.({ phase: "links", done, total: budgeted.length });
   await pool(budgeted, opts.concurrency, async (u) => {
     known.set(u, await statusOf(u, fetcher, headFetcher));
+    opts.onProgress?.({ phase: "links", done: ++done, total: budgeted.length });
   });
 
   const linkStatus = new Map<string, UrlStatus>();

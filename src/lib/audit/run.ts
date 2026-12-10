@@ -24,7 +24,13 @@ export async function runAudit(url: string, options: { crawl?: CrawlOptions; col
   // If the start page itself failed, there's nothing to audit. Don't produce
   // misleading "missing sitemap / robots" issues for a site we never reached.
   if (result.stoppedReason === "start_failed") return { crawl: result, issues: [], pagesAudited: 0 };
-  const data = await collect(result, { fetcher: options.crawl?.fetcher, fetchOptions: options.crawl?.fetchOptions, ...options.collect });
+  const data = await collect(result, {
+    fetcher: options.crawl?.fetcher,
+    fetchOptions: options.crawl?.fetchOptions,
+    onProgress: options.crawl?.onProgress,
+    ...options.collect,
+  });
+  options.crawl?.onProgress?.({ phase: "checks" });
 
   const sitemapUrls = new Set(data.sitemap.urls);
   const homepage = result.pages[0]?.finalUrl;
