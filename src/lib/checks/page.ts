@@ -1,7 +1,7 @@
 import { siteKey } from "@/lib/crawler/url";
 import type { Issue, PageData, Severity } from "./types";
 
-export type PageContext = { isHomepage: boolean; xRobotsTag: string };
+export type PageContext = { isHomepage: boolean; xRobotsTag: string; inSitemap?: boolean };
 
 export const LIMITS = {
   titleMax: 60,
@@ -101,10 +101,11 @@ export function runPageChecks(page: PageData, ctx: PageContext): Issue[] {
   ].filter(Boolean);
   const noindex = noindexSources.length > 0;
   if (noindex) {
+    const where = ctx.isHomepage ? "homepage" : ctx.inSitemap ? "page, even though it's listed in the sitemap" : "page";
     add(
       "noindex",
-      ctx.isHomepage ? "critical" : "warning",
-      `Search engines are told not to index this ${ctx.isHomepage ? "homepage" : "page"} (${noindexSources.join("; ")}).`,
+      ctx.isHomepage || ctx.inSitemap ? "critical" : "warning",
+      `Search engines are told not to index this ${where} (${noindexSources.join("; ")}).`,
     );
   }
 
