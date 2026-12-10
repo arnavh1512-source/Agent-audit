@@ -26,6 +26,7 @@ These Claude Code skills are installed from Arnav's starred repos (see PLAN.md Â
 | SEO rules and real-site audits | `seo-technical`, `seo-page`, `seo-audit` | AgriciDaniel/claude-seo |
 | UI pages | `impeccable` (critique/audit), `frontend-ui-engineering` | pbakaus/impeccable, addyosmani |
 | Lighthouse milestone | `performance-optimization`, `accessibility-engineering` | addyosmani/agent-skills |
+| Add or change an audit check | `add-audit-check` (this repo: `.claude/skills/add-audit-check/`) | project skill |
 | Something broke | `debugging-and-error-recovery` / `systematic-debugging` | addyosmani, superpowers |
 
 Each PR's "How it was tested" section names the skills that ran and what they found. If a skill's advice conflicts with this file, **this file wins**.
