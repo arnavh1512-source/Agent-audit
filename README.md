@@ -6,7 +6,7 @@ Agent Audit crawls up to 30 pages of a site and reports the SEO and HTML mistake
 
 A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default Tailwind palette classes) that should be semantic design tokens. It runs entirely in the browser.
 
-> A portfolio project built by directing AI coding agents (Claude Code), with specs, tests and pull requests for every feature. Live site: [PLACEHOLDER: production URL]
+> A portfolio project built by directing AI coding agents (Claude Code), with specs, tests and pull requests for every feature. Live site: https://ai-crawler-seven.vercel.app/
 
 ## What it checks
 

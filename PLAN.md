@@ -266,4 +266,5 @@ Arnav asked to "take full advantage of the repos even if it changes the Claude s
 | 2026-12-09 | Report retention | Reports expire after 30 days | Claude's default; can change |
 | 2026-12-09 | Licence | MIT | Claude's default; can change |
 | 2026-12-10 | Lessons and quizzes | Build without pausing for lessons; all lessons and quizzes happen step by step at the end | Arnav |
+| 2026-12-10 | Production URL | https://ai-crawler-seven.vercel.app/ (Vercel, deploys `main`) | Arnav |
 | — | Dental clinic and portfolio URLs | `[PLACEHOLDER]`, needed before milestone 13 | Waiting on Arnav |
