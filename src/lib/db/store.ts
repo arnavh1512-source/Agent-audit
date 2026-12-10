@@ -2,10 +2,11 @@ import "server-only";
 import { createMemoryStore } from "./memory";
 import { createSupabaseStore } from "./supabase";
 import type { ReportStore } from "./types";
+import { describeProblems, settingProblems, supabaseSettings, type SettingProblem } from "@/lib/config";
 
 export class StorageNotConfiguredError extends Error {
-  constructor() {
-    super("Report storage is not configured (SUPABASE_URL and SUPABASE_SECRET_KEY).");
+  constructor(public readonly problems: SettingProblem[]) {
+    super(`Report storage is not configured: ${describeProblems(problems)}.`);
   }
 }
 
@@ -16,8 +17,10 @@ const holder = globalThis as unknown as { __agentAuditStore?: ReportStore | null
 /** Supabase when configured; in-memory for local dev; an error on Vercel without config. */
 export function getStore(env: Record<string, string | undefined> = process.env): ReportStore {
   if (holder.__agentAuditStore) return holder.__agentAuditStore;
-  if (env.SUPABASE_URL && env.SUPABASE_SECRET_KEY) holder.__agentAuditStore = createSupabaseStore(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
-  else if (env.VERCEL) throw new StorageNotConfiguredError();
+  const { url, key } = supabaseSettings(env);
+  const problems = settingProblems(env).filter((p) => p.name !== "RATE_LIMIT_SALT");
+  if (url && key && problems.length === 0) holder.__agentAuditStore = createSupabaseStore(url, key);
+  else if (env.VERCEL || (url && key)) throw new StorageNotConfiguredError(problems);
   else holder.__agentAuditStore = createMemoryStore();
   return holder.__agentAuditStore;
 }

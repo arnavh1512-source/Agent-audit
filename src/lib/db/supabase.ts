@@ -10,7 +10,12 @@ export function createSupabaseStore(url: string, secretKey: string, fetchImpl: t
   const headers = { apikey: secretKey, Authorization: `Bearer ${secretKey}`, "Content-Type": "application/json" };
   const call = async (path: string, init: RequestInit) => {
     const res = await fetchImpl(`${base}/rest/v1/${path}`, { ...init, headers: { ...headers, ...init.headers }, cache: "no-store" });
-    if (!res.ok) throw new Error(`Supabase ${init.method ?? "GET"} ${path.split("?")[0]} failed with ${res.status}`);
+    if (!res.ok) {
+      // Supabase's error body (e.g. {"code":"42501","message":"permission denied for function ..."})
+      // goes to the server log only. It never contains our key.
+      const detail = (await res.text().catch(() => "")).slice(0, 300);
+      throw new Error(`Supabase ${init.method ?? "GET"} ${path.split("?")[0]} failed with ${res.status}: ${detail}`);
+    }
     return res;
   };
 
