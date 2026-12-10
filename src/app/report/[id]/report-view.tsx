@@ -131,11 +131,23 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
   );
 }
 
+/**
+ * Same shape and size as the real summary card, so nothing jumps when the report streams in
+ * (Lighthouse measured CLS 0.245 on production with the old, smaller placeholder).
+ */
 export function ReportSkeleton() {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading report" className="rounded-lg border border-border bg-surface p-6">
-      <div className="h-8 w-2/3 rounded bg-surface-muted" />
-      <div className="mt-6 h-16 w-40 rounded bg-surface-muted" />
+    <div role="status" aria-busy="true" aria-label="Loading report" className="rounded-lg border border-border bg-surface p-6 shadow-paper sm:p-8">
+      <div className="h-9 w-2/3 rounded bg-surface-muted sm:h-10" />
+      <div className="mt-2 h-5 w-1/2 rounded bg-surface-muted" />
+      <div className="mt-6 flex flex-wrap items-end gap-8">
+        <div className="h-[4.5rem] w-48 rounded bg-surface-muted sm:h-24" />
+        <div className="h-16 w-full max-w-xs rounded bg-surface-muted" />
+      </div>
+      <div className="mt-6 h-[3.25rem] border-t border-border pt-4">
+        <div className="h-8 w-72 max-w-full rounded bg-surface-muted" />
+      </div>
+      <div className="mt-4 h-5 w-40 rounded bg-surface-muted" />
     </div>
   );
 }

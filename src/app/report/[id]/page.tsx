@@ -10,8 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function ReportPage({ params }: PageProps<"/report/[id]">) {
+  // min-h-svh keeps the footer below the fold while the report streams in (no layout shift).
   return (
-    <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
+    <main id="main" className="mx-auto min-h-svh w-full max-w-6xl flex-1 px-6 py-10">
       <Suspense fallback={<ReportSkeleton />}>
         <ReportView params={params} />
       </Suspense>
