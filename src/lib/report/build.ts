@@ -24,6 +24,9 @@ export type Coverage = {
   /** The site's own script files scanned for leaked keys, and those left out by the limit (spec 23). Missing on older reports. */
   scriptsScanned?: number;
   scriptsNotScanned?: number;
+  /** Spec 22: whether the site was rendered in a browser. Missing on older reports. */
+  rendering?: "not-needed" | "used" | "unavailable";
+  renderingNote?: string;
   /** Only the start page was found and its HTML links nowhere on the site: probably built in the browser. */
   likelyClientRendered: boolean;
   /** True when nothing reachable was left out by a limit. */

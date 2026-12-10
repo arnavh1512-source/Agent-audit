@@ -6,6 +6,7 @@ import { useState } from "react";
 type Progress =
   | { phase: "crawl"; pages: number; maxPages: number; url: string }
   | { phase: "links"; done: number; total: number }
+  | { phase: "rendering" }
   | { phase: "checks" }
   | { phase: "saving" };
 
@@ -13,6 +14,7 @@ function describe(p: Progress | null): string {
   if (!p) return "Starting the crawl…";
   if (p.phase === "crawl") return `Crawled ${p.pages} page${p.pages === 1 ? "" : "s"} (up to ${p.maxPages}). Latest: ${new URL(p.url).pathname}`;
   if (p.phase === "links") return p.total ? `Checking links and canonicals: ${p.done} of ${p.total}` : "Checking links and canonicals…";
+  if (p.phase === "rendering") return "This site is built with JavaScript: opening it in an isolated browser…";
   if (p.phase === "checks") return "Running the checks…";
   return "Saving your report…";
 }

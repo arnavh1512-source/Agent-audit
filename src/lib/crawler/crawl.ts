@@ -40,6 +40,7 @@ export type CrawlResult = {
 export type ProgressEvent =
   | { phase: "crawl"; pages: number; maxPages: number; url: string }
   | { phase: "links"; done: number; total: number }
+  | { phase: "rendering" }
   | { phase: "checks" }
   | { phase: "saving" };
 
