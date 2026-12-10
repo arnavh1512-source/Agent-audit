@@ -23,9 +23,21 @@ All numbers below come from real runs. Nothing is estimated.
 
 These scores were measured before the redesign in PR #15. Re-run after big UI changes.
 
-## Production (Vercel)
+## Production (Vercel): 2026-12-10, after the redesign
 
-[PLACEHOLDER: run Lighthouse on the deployed URL after deployment and record the date and scores here.]
+- https://ai-crawler-seven.vercel.app, Lighthouse **13.8.0**, headless Chromium from a cloud container
+- Report page = a real production report: Agent Audit auditing its own live site (score **100/100, zero issues**)
+
+| Page | Mobile P / A / BP / SEO | Desktop P / A / BP / SEO |
+|---|---|---|
+| `/` | 98 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `/audit` | 99 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `/design-check` | 99 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `/report/<id>` | **86** / 100 / 100 / 63 | 100 / 100 / 100 / 63 |
+
+**Report page, mobile performance 86:** caused entirely by layout shift (CLS 0.245, score 0.51). The loading placeholder was smaller than the real summary card, so the content (and footer) jumped when the report streamed in. FCP 0.9 s, TBT 50 ms and server response 30 ms were all fine. **Fixed in PR #23** (a same-size placeholder and reserved screen height); a local run after the fix measured CLS 0 and performance 99. [PLACEHOLDER: re-run on production after #23 is deployed.]
+
+SEO 63 on report pages is intentional (`noindex`), as explained above.
 
 ## How to re-run
 
