@@ -10,7 +10,7 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 
 ## What it checks
 
-35 checks (plus one notice when the link-check limit is reached). Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
+37 checks (plus one notice when the link-check limit is reached). Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
 
 | Area | Examples |
 |---|---|
@@ -19,7 +19,7 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 | Redirects and links | chains (>1 hop), loops, temporary 302/307, broken internal links (HEAD, confirmed with GET) |
 | Site files | missing sitemap (index followed one level), missing/erroring robots.txt, HTTPS missing or HTTP not redirecting |
 | Sharing and structured data | Open Graph image/title/description/url, og:url vs canonical, JSON-LD missing/invalid/incomplete |
-| Accessibility basics | images without `alt`, filename-style alt text, meta refresh |
+| Accessibility and mobile basics | images without `alt`, filename-style alt text, missing `<html lang>`, missing mobile viewport tag, meta refresh |
 
 ## How it works
 

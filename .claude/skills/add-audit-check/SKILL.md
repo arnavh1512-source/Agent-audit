@@ -40,6 +40,8 @@ In `src/lib/report/catalog.ts`: `title`, a 1–2 sentence `explanation` (what's 
 ## 6. Prove both directions
 
 - `tests/fixtures/pages/clean.html` and `tests/fixtures/sites/clean/` must still produce **zero** issues.
+- **If your rule requires something every correct page must have** (like `lang` or a viewport tag), add it everywhere "correct" pages are built, or unrelated tests will start failing: `tests/fixtures/pages/clean.html`, the pages in `tests/fixtures/sites/clean/` and `tests/fixtures/sites/faulty/`, the `GOOD` and `head()` helpers in `tests/unit/checks/page.test.ts`, and `page()` in `tests/unit/checks/site.test.ts`. If you add a field to `PageData`, that `page()` helper needs it too. (Learned while adding `html-lang-missing`, PR #18.)
+- In focused tests built from `GOOD`, remove the tag you're testing from `GOOD` first. A duplicate tag means the parser reads the first (correct) one.
 - Break your rule on purpose once, confirm the test goes red, restore it.
 
 ## 7. Check everything, then open the PR

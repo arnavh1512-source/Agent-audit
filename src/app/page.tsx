@@ -15,7 +15,7 @@ const CHECKS = [
   { title: "Canonicals and redirects", items: ["Missing, multiple or misdirected canonicals", "Canonicals that loop or point at broken pages", "Redirect chains, loops and temporary redirects", "HTTP that doesn't redirect to HTTPS"] },
   { title: "Links and site files", items: ["Internal links to pages that don't exist", "Missing sitemap.xml or robots.txt", "Pages in the sitemap that say noindex"] },
   { title: "Sharing and structured data", items: ["Missing Open Graph image, title or URL", "Broken or incomplete JSON-LD", "og:url that disagrees with the canonical"] },
-  { title: "Accessibility basics", items: ["Images with no alt attribute", "Alt text that's just a filename", "Meta refresh redirects"] },
+  { title: "Accessibility and mobile", items: ["Images with no alt attribute", "Alt text that's just a filename", "No page language or mobile viewport tag"] },
   { title: "Design tokens", items: ["Hard-coded hex and RGB colour values", "Default palette classes instead of semantic tokens", "Checked in your browser: paste and go"] },
 ];
 
