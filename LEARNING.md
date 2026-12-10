@@ -1,12 +1,14 @@
 # LEARNING.md
 
 > **Arnav writes this file, in Arnav's own words.** Claude Code adds headings and prompts but never fills in answers.
+> Lesson notes live in [`docs/lessons/`](docs/lessons/README.md).
 > Rule of thumb: if I can't explain a file here, I can't defend it in an interview.
 
 ## Quiz log
 | Milestone | Date | Questions answered? | What I got wrong / had to look up |
 |---|---|---|---|
 | 01 Scaffold | 2026-12-09 | Informal check: Q1 half right, Q2 and Q3 not yet. Lesson 1 quiz, attempt 1: **8/10, pass** | Timing of the head script (it runs before anything is drawn); a passing test can hide a broken checker |
+| 02 Safe fetching (SSRF) | 2026-12-09 | Lesson 2 quiz, attempt 1: **7/10, not yet**; attempt 2: **9/10, pass** | DNS rebinding (look the address up once and pin it); a guard that blocks everything also passes the "block" tests, so a test must prove normal sites still work |
 
 ---
 
