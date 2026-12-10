@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Spec 23: the page HTML is clean; the leaked key is inside its own JavaScript file. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaky fixture: a key hidden in the JavaScript bundle</title>
+  <script src="/app.js"></script>
+  <script src="/private/secret.js"></script>
+  <script src="http://external.test:{{PORT}}/tracker.js"></script>
+</head>
+<body><h1>Leaky</h1></body>
+</html>

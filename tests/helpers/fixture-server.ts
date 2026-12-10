@@ -18,6 +18,7 @@ const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".xml": "application/xml",
   ".txt": "text/plain; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
   ".pdf": "application/pdf",
   ".png": "image/png",
 };
