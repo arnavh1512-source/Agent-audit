@@ -15,7 +15,7 @@ describe("catalog", () => {
   // are read straight from the check source files, so a new check without a catalog
   // entry fails this test.
   it("has an entry for every check id", () => {
-    const src = ["page.ts", "site.ts"].map((f) => readFileSync(path.resolve(import.meta.dirname, "../../../src/lib/checks", f), "utf8")).join("\n");
+    const src = ["page.ts", "site.ts", "security.ts"].map((f) => readFileSync(path.resolve(import.meta.dirname, "../../../src/lib/checks", f), "utf8")).join("\n");
     const ids = [...src.matchAll(/add\(\s*"([a-z0-9-]+)"/g)].map((m) => m[1]);
     expect(ids.length).toBeGreaterThan(30);
     expect(ids.filter((id) => !CATALOG[id])).toEqual([]);

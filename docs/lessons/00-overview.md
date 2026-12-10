@@ -31,7 +31,7 @@ Say you type **yourclinic.com** and press **Audit**. Here's everything that happ
 | 4 | **Read robots.txt:** the site's own house rules for bots. | Reading the sign on the gate | 3 |
 | 5 | **The crawler walks the site:** starting from your page, following links, staying on your site, up to 30 pages, 3 at a time. | The postman with a to-do list | 3 |
 | 6 | **Live progress:** the screen shows "12 pages checked…" while this happens. | A delivery tracker | 3 |
-| 7 | **The checks inspect every page,** plus the whole site together (37 checks). | Inspectors with a checklist | 4 |
+| 7 | **The checks inspect every page,** plus the whole site together (46 checks, including 9 security checks). | Inspectors with a checklist | 4 |
 | 8 | **The score:** start at 100 and subtract points for each type of mistake, with a cap so one problem can't wipe you out. 90 or more is Good, 50 or more is Needs work, and below 50 is Poor. | A school report card | 5 |
 | 9 | **Fix prompts:** for each issue, a ready-made instruction you paste into Claude Code to fix it. | A mechanic's note telling you exactly what to fix | 5 |
 | 10 | **Save the report** in the database, with a random share link. It's deleted after 30 days. | Filing the report in a cabinet that clears itself monthly | 6 |
