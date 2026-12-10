@@ -47,7 +47,7 @@ The classifier and validator tests also include **public addresses that must be 
 
 ## Storage
 
-- Reports live in Supabase. **RLS is on with no policies, and table access is revoked from `anon` and `authenticated`**, so the publishable key can't read or write anything. Only the server, using the secret key (`import "server-only"`, never `NEXT_PUBLIC_`), can.
+- Reports live in Supabase. **RLS is on with no policies, table access is revoked from `anon` and `authenticated`, and `service_role` gets explicit grants on just our two tables** (`20261210020000_service_role_grants.sql`), so the publishable key can't read or write anything. Only the server, using the secret key (`import "server-only"`, never `NEXT_PUBLIC_`), can.
 - Report IDs are 72 random bits (12 URL-safe characters). Knowing one ID gives no way to guess another. Anyone with a link can read that one report, by design, so reports contain only public information about public websites.
 - Reports expire after 30 days: reads ignore expired rows, and expired rows are **deleted** after each new audit (`delete_expired_reports()`).
 
