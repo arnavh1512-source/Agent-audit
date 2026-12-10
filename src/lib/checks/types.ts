@@ -21,4 +21,6 @@ export type PageData = {
   jsonLd: string[]; // raw text of each <script type="application/ld+json">
   images: { src: string; alt: string | null; decorative: boolean }[];
   metaRefresh: string | null;
+  lang: string | null; // <html lang>
+  viewport: string | null; // <meta name="viewport"> content
 };

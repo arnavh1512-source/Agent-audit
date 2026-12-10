@@ -160,5 +160,10 @@ export function runPageChecks(page: PageData, ctx: PageContext): Issue[] {
   // Meta refresh
   if (page.metaRefresh) add("meta-refresh", "info", `The page uses a meta refresh ("${page.metaRefresh}") instead of a server redirect.`);
 
+  // Language and mobile viewport
+  if (!page.lang) add("html-lang-missing", "warning", "The <html> element has no lang attribute, so screen readers and search engines have to guess the language.");
+  if (!page.viewport || !/width\s*=\s*device-width/i.test(page.viewport))
+    add("viewport-missing", "warning", page.viewport ? `The viewport tag doesn't set width=device-width ("${page.viewport}").` : "The page has no mobile viewport tag.");
+
   return issues;
 }

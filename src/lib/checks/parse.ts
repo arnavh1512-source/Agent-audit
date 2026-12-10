@@ -62,5 +62,7 @@ export function parsePage(html: string, url: string): PageData {
       })
       .get(),
     metaRefresh: meta('meta[http-equiv="refresh" i]'),
+    lang: clean($("html").first().attr("lang")),
+    viewport: meta('meta[name="viewport" i]'),
   };
 }
