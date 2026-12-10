@@ -112,3 +112,25 @@ describe("failure handling", () => {
     expect(broken).toEqual(["/missing"]);
   });
 });
+
+describe("no request relay to third parties", () => {
+  // Proves: an audited page can't use us to send requests to other sites. Off-site
+  // canonicals and off-site Sitemap: lines are reported but NEVER fetched. The fixture
+  // server sees every request's Host header, and victim.test never appears.
+  it("never fetches off-site canonical targets or sitemaps", async () => {
+    server = await startFixtureServer("relay");
+    const hosts: string[] = [];
+    const watch = async (u: string) => {
+      hosts.push(new URL(u).hostname);
+      return safeFetch(u, TEST_FETCH_OPTIONS);
+    };
+    const head = async (u: string) => {
+      hosts.push(new URL(u).hostname);
+      return safeFetch(u, { ...TEST_FETCH_OPTIONS, method: "HEAD" });
+    };
+    const res = await runAudit(`${server.origin()}/`, { crawl: { fetcher: watch, delayMs: 0 }, collect: { checkHttps: false, fetcher: watch, headFetcher: head } });
+    expect(hosts).not.toContain("victim.test");
+    expect(new Set(hosts)).toEqual(new Set(["site.test"]));
+    expect(res.issues.filter((i) => i.id === "canonical-points-elsewhere").map((i) => i.severity)).toEqual(["warning", "warning"]);
+  });
+});

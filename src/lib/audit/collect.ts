@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio";
 import type { CrawlResult, CrawledPage } from "@/lib/crawler/crawl";
 import type { Fetcher } from "@/lib/crawler/robots";
-import { normalizeUrl } from "@/lib/crawler/url";
+import { isSameSite, normalizeUrl } from "@/lib/crawler/url";
 import { safeFetch, SafeFetchError, type RedirectHop, type SafeFetchOptions } from "@/lib/security/safe-fetch";
 
 /** What we know about a URL after fetching it (or reading it from the crawl). */
@@ -71,7 +71,12 @@ function locs(xml: string): { urls: string[]; childSitemaps: string[]; valid: bo
 }
 
 async function loadSitemap(crawl: CrawlResult, fetcher: Fetcher): Promise<SitemapInfo> {
-  const candidates = crawl.robots.sitemaps.length ? crawl.robots.sitemaps : [new URL("/sitemap.xml", crawl.siteOrigin).href];
+  // Only the audited site's own sitemaps are fetched. A robots.txt or sitemap index naming
+  // another host must not turn our server into a request relay to third parties.
+  const siteHost = new URL(crawl.siteOrigin).hostname;
+  const own = (u: string) => isSameSite(u, siteHost);
+  const declared = crawl.robots.sitemaps.filter(own);
+  const candidates = declared.length ? declared : [new URL("/sitemap.xml", crawl.siteOrigin).href];
   const urls = new Set<string>();
   const sources: string[] = [];
   let problem: string | null = null;
@@ -95,7 +100,7 @@ async function loadSitemap(crawl: CrawlResult, fetcher: Fetcher): Promise<Sitema
           // ignore malformed <loc>
         }
       }
-      if (depth === 0) for (const child of parsed.childSitemaps.slice(0, 5)) await read(child, 1);
+      if (depth === 0) for (const child of parsed.childSitemaps.filter(own).slice(0, 5)) await read(child, 1);
     } catch (err) {
       if (!(err instanceof SafeFetchError)) throw err;
       problem = `${url} could not be fetched (${err.code})`;
@@ -144,7 +149,12 @@ export async function collect(crawl: CrawlResult, options: CollectOptions = {}):
       }),
     ),
   ];
-  const toCheck = [...new Set([...linkTargets, ...canonicalTargets])].filter((u) => !known.has(u) && !skippedByRobots.has(u));
+  // Off-site canonical targets are reported (canonical-points-elsewhere) but never fetched:
+  // a page naming a third-party URL must not make us send requests there.
+  const siteHost = new URL(crawl.siteOrigin).hostname;
+  const toCheck = [...new Set([...linkTargets, ...canonicalTargets])].filter(
+    (u) => !known.has(u) && !skippedByRobots.has(u) && isSameSite(u, siteHost),
+  );
   const budgeted = toCheck.slice(0, opts.maxLinkChecks);
   await pool(budgeted, opts.concurrency, async (u) => {
     known.set(u, await statusOf(u, fetcher, headFetcher));
