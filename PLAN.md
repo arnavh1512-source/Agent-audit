@@ -108,25 +108,35 @@ Severities: **critical** (breaks indexing or access), **warning** (hurts quality
 | Check | Rule | Severity |
 |---|---|---|
 | Title missing | No `<title>` or it's empty | critical |
-| Title too long | More than 60 characters | warning |
+| Title too long / too short | More than 60 characters / fewer than 30 | warning / info |
 | Title duplicate | Same title on 2+ crawled pages | warning |
-| Meta description missing / too long / duplicate | Missing; more than 160 characters; same on 2+ pages | warning |
+| Meta description missing / duplicate | Missing; same on 2+ pages | warning |
+| Meta description length | More than 160 characters / fewer than 120 | info |
+| **noindex** | Page has `<meta name="robots" content="noindex">` or an `X-Robots-Tag: noindex` header (a classic agent mistake: a staging setting shipped to production) | critical if the page is the homepage or listed in the sitemap, otherwise warning |
 | Canonical missing | No `<link rel="canonical">` | warning |
 | Canonical points elsewhere | Resolved canonical ≠ the page's own normalised URL | info if same-site, warning if off-site |
 | Canonical target broken | Canonical URL redirects or returns non-200 | critical |
 | Canonical loop | A→B→A, or a longer cycle, following canonicals | critical |
 | Multiple canonicals | More than one canonical tag | critical |
+| Canonical + noindex conflict | Page says "index this URL instead" and "don't index me" at once | warning |
 | Redirect chain | More than 1 hop to reach the final URL | warning |
 | Redirect loop | A URL repeats in its redirect path | critical |
-| H1 count | 0 h1 = critical; more than 1 = warning | — |
+| Temporary redirect for a permanent move | Internal link reaches its page through a 302/307 | info |
+| Meta refresh redirect | `<meta http-equiv="refresh">` used as a redirect | info |
+| **HTTPS** | The `http://` version of the start URL doesn't redirect to `https://` | critical |
+| H1 count | 0 h1 = warning; more than 1 = info (claude-seo notes multiple h1 "rarely matters on its own") | — |
 | Open Graph | Missing `og:title`, `og:description`, `og:image` or `og:url` | warning (`og:image`), info (others) |
+| og:url ≠ canonical | `og:url` points somewhere other than the canonical | info |
 | JSON-LD missing | No `application/ld+json` on the homepage | info |
 | JSON-LD invalid | `JSON.parse` fails | critical |
 | JSON-LD incomplete | Missing `@context` or `@type` | warning |
-| Image alt | `<img>` with **no** `alt` attribute. (`alt=""` is valid for decorative images, so it is *not* flagged) | warning |
+| Image alt missing | `<img>` with **no** `alt` attribute. (`alt=""` is valid for decorative images, so it is *not* flagged) | warning |
+| Image alt is a filename or filler | `alt` looks like a filename (`IMG_2041.jpg`) or is just "image", "photo", "picture" | info |
 | Broken internal link | A same-domain link returns 4xx/5xx or fails | critical |
 | sitemap.xml | Not at `/sitemap.xml` and not listed in robots.txt | warning |
 | robots.txt | Missing (404) | info |
+
+*Rules cross-checked on 2026-12-09 against AgriciDaniel/claude-seo v2.7.1 (MIT): `skills/seo/references/quality-gates.md`, `skills/seo-page/SKILL.md`, `skills/seo-technical/SKILL.md`. Changes made after the check: added title/description minimums, noindex, canonical+noindex, temporary redirects, meta refresh, HTTPS, og:url vs canonical, filename alt text; downgraded multiple h1 from warning to info and missing h1 from critical to warning. Character limits are display heuristics (Google cuts by pixel width), so length issues are never critical.*
 
 **Limits stated honestly in the README:** we don't run JavaScript (sites that render only in the browser will look empty), and JSON-LD is checked for structure only, not against the full schema.org vocabulary.
 
@@ -205,14 +215,21 @@ For **every feature**:
 
 Deployment: connect the repo to Vercel after milestone 1, so every PR gets a preview URL.
 
-## 10. Starred-repo guide: what we'll use (from your GitHub stars)
+## 10. Starred repos: installed and used (updated 2026-12-09)
 
-- **addyosmani/agent-skills** (R2): its `/spec`, `/test`, `/review`, `/webperf` and `/a11y` workflows are a good model for our spec template and the Lighthouse/a11y pass. Used as reference; we'll write our own specs.
-- **garrytan/gstack** (R1): the `/review` ("read the diff for production bugs") and `/qa` (real browser) ideas shape our self-review checklist. *Caution from your guide: its `./setup` edits `~/.claude/settings.json`; read it before installing. Not needed to install for this project.*
-- **multica-ai/andrej-karpathy-skills** (#10): four rules (think before coding, simplicity, surgical changes, verify with tests) go into AGENTS.md almost directly.
-- **microsoft/playwright-cli** (#16): handy for inspecting selectors while writing e2e tests.
-- **AgriciDaniel/claude-seo** (#76): a **reference checklist** to sanity-check that our SEO rules are reasonable. We won't copy its code (licence not recorded in your guide).
-- **pbakaus/impeccable** (#21): run its `critique`/`audit` on the landing page so it doesn't look generic. The job post asks for "an eye for design".
+Arnav asked to "take full advantage of the repos even if it changes the Claude setup". So they're **installed as Claude Code skills** (not copied into this repo), pinned to the commits below, and each one has a job in the workflow (see AGENTS.md › "Agent skills workflow"). `scripts/setup-agent-skills.sh` reinstalls them in a fresh environment.
+
+| Repo (licence) | Pinned at | What it does for this project |
+|---|---|---|
+| garrytan/gstack (MIT) | `9d8fe5c` | `/review` before every PR (bugs that pass CI); `/qa` on the running app; `/plan-eng-review` on each spec. Its setup adds two hooks to `~/.claude/settings.json`: a destructive-command guard and a session cleanup step. Its credential-blocking pre-push hook is switched on in gstack's config, but it's only installed into a repo when `/gstack-ship` runs there, so it is **not yet active in this repo**. |
+| addyosmani/agent-skills (MIT) | `57d90c8` | `spec-driven-development` (spec format), `test-driven-development`, `security-and-hardening` (security self-review), `performance-optimization` and `accessibility-engineering` (Lighthouse milestone), `code-review-and-quality` |
+| multica-ai/andrej-karpathy-skills (MIT) | `2c60614` | `karpathy-guidelines`: think before coding, simplicity, surgical changes, verify with tests. Summarised in our own words in AGENTS.md |
+| AgriciDaniel/claude-seo (MIT) | `v2.7.1` (`f317970`) | Cross-check of our SEO rules (§5, done); `/seo audit` on Arnav's real sites at milestone 13, to compare against Agent Audit's own findings |
+| pbakaus/impeccable (Apache-2.0) | already installed | `critique`/`audit` of the landing page and report UI |
+| microsoft/playwright-cli | already installed | Inspecting selectors while writing e2e tests |
+| obra/superpowers | already installed | `verification-before-completion`, `systematic-debugging` |
+
+**Deliberately not installed:** DietrichGebert/ponytail and mattpocock/skills (both MIT). They overlap with the Karpathy rules and the addyosmani skills, and several overlapping rule sets give the agent conflicting instructions. Revisit if a gap shows up.
 
 ## 11. Definition of done (MVP)
 

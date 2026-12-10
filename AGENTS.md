@@ -10,7 +10,32 @@ A Next.js app that crawls a user-supplied website (safely) and reports mistakes 
 2. **One branch and one PR per feature.** Branch names: `feat/…`, `chore/…`, `docs/…`. Small commits with clear messages.
 3. **Self-review before opening a PR.** Edge cases, security, error states, accessibility. Write the findings in the PR's "Self-review" section, including the ones you fixed.
 4. **The PR description has 5 parts:** What changed · Why · How tested · Risks · Self-review (use .github/pull_request_template.md).
-5. **CI must be green.** A human (Arnav) reviews and merges. Never merge your own PR.
+5. **CI must be green.** Arnav reviews every PR. An agent merges only when Arnav explicitly asks it to merge that PR. Never merge on your own judgement.
+
+## Agent skills workflow
+These Claude Code skills are installed from Arnav's starred repos (see PLAN.md §10; reinstall with `scripts/setup-agent-skills.sh`). Use them at these steps:
+
+| Step | Skill | Source |
+|---|---|---|
+| Write a spec | `spec-driven-development` | addyosmani/agent-skills |
+| Review the spec before coding | `plan-eng-review` | garrytan/gstack |
+| Implement | `test-driven-development` (failing test first), `incremental-implementation` | addyosmani/agent-skills |
+| Security-sensitive code (fetching, input, storage) | `security-and-hardening` | addyosmani/agent-skills |
+| Before opening a PR | `review` (diff review for bugs that pass CI), then `verification-before-completion` | gstack, obra/superpowers |
+| Test the running app | `qa` | garrytan/gstack |
+| SEO rules and real-site audits | `seo-technical`, `seo-page`, `seo-audit` | AgriciDaniel/claude-seo |
+| UI pages | `impeccable` (critique/audit), `frontend-ui-engineering` | pbakaus/impeccable, addyosmani |
+| Lighthouse milestone | `performance-optimization`, `accessibility-engineering` | addyosmani/agent-skills |
+| Something broke | `debugging-and-error-recovery` / `systematic-debugging` | addyosmani, superpowers |
+
+Each PR's "How it was tested" section names the skills that ran and what they found. If a skill's advice conflicts with this file, **this file wins**.
+
+## Behaviour rules
+Adapted from multica-ai/andrej-karpathy-skills (MIT), in our own words:
+1. **Think before coding.** State assumptions. If something is unclear or has two readings, ask instead of guessing.
+2. **Simplicity first.** Write the minimum code that meets the spec. No speculative options or abstractions.
+3. **Surgical changes.** Every changed line traces back to the task. Don't "tidy" unrelated code; mention it instead.
+4. **Goal-driven.** Turn each task into a check that can pass or fail (usually a test), and loop until it passes.
 
 ## Code rules
 - **Colours: semantic tokens only.** Raw colour values (hex, rgb(), hsl(), oklch()) live ONLY in `src/styles/tokens.css`. Components use token classes (`bg-surface`, `text-critical`). Tailwind's default palette is disabled, so `bg-emerald-500` silently does nothing. Don't use it. `tests/unit/no-raw-colors.test.ts` enforces this rule.

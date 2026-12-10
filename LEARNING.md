@@ -1,6 +1,6 @@
 # LEARNING.md
 
-> **Arnav writes this file, in his own words.** Claude Code adds headings and prompts but never fills in answers.
+> **Arnav writes this file, in Arnav's own words.** Claude Code adds headings and prompts but never fills in answers.
 > Rule of thumb: if I can't explain a file here, I can't defend it in an interview.
 
 ## Quiz log
