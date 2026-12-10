@@ -2,7 +2,7 @@
 // Run with: node tests/e2e/serve-fixtures.ts  (Node strips the TypeScript types)
 import { startFixtureServer } from "../helpers/fixture-server.ts";
 
-export const E2E_FIXTURES = { faulty: 4101, clean: 4102, xss: 4103 } as const;
+export const E2E_FIXTURES = { faulty: 4101, clean: 4102, xss: 4103, slow: 4104 } as const;
 
 for (const [site, port] of Object.entries(E2E_FIXTURES)) {
   await startFixtureServer(site, port);

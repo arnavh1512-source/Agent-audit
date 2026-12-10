@@ -3,11 +3,26 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+type Progress =
+  | { phase: "crawl"; pages: number; maxPages: number; url: string }
+  | { phase: "links"; done: number; total: number }
+  | { phase: "checks" }
+  | { phase: "saving" };
+
+function describe(p: Progress | null): string {
+  if (!p) return "Starting the crawl…";
+  if (p.phase === "crawl") return `Crawled ${p.pages} page${p.pages === 1 ? "" : "s"} (up to ${p.maxPages}). Latest: ${new URL(p.url).pathname}`;
+  if (p.phase === "links") return p.total ? `Checking links and canonicals: ${p.done} of ${p.total}` : "Checking links and canonicals…";
+  if (p.phase === "checks") return "Running the checks…";
+  return "Saving your report…";
+}
+
 export function AuditForm() {
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [progress, setProgress] = useState<Progress | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -17,23 +32,52 @@ export function AuditForm() {
       return;
     }
     setPending(true);
+    setProgress(null);
     try {
       const res = await fetch("/api/audit", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", accept: "application/x-ndjson" },
         body: JSON.stringify({ url }),
       });
-      const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
-      if (res.ok && data.id) {
-        router.push(`/report/${data.id}`);
-        return; // keep the pending state while navigating
+      // Errors before the audit starts (bad URL, rate limit) come back as plain JSON.
+      if (!res.headers.get("content-type")?.includes("application/x-ndjson") || !res.body) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(data.error ?? `The audit failed (HTTP ${res.status}).`);
+        setPending(false);
+        return;
       }
-      setError(data.error ?? `The audit failed (HTTP ${res.status}).`);
+      // Otherwise read the stream: one JSON object per line.
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines.filter(Boolean)) {
+          const msg = JSON.parse(line) as { type: string; id?: string; error?: string } & Progress;
+          if (msg.type === "progress") setProgress(msg);
+          if (msg.type === "done" && msg.id) {
+            router.push(`/report/${msg.id}`);
+            return; // keep the pending state while navigating
+          }
+          if (msg.type === "error") {
+            setError(msg.error ?? "The audit failed.");
+            setPending(false);
+            return;
+          }
+        }
+        if (done) break;
+      }
+      setError("The audit stopped unexpectedly. Please try again.");
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
     }
     setPending(false);
   }
+
+  const crawled = progress?.phase === "crawl" ? progress : null;
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
@@ -64,11 +108,23 @@ export function AuditForm() {
           {pending ? "Auditing…" : "Run audit"}
         </button>
       </div>
-      <p id="audit-help" className="text-sm text-muted-foreground">
-        {pending
-          ? "Crawling up to 30 pages. This usually takes 10–60 seconds."
-          : "We crawl up to 30 pages on the same site, respect robots.txt, and never visit private network addresses."}
-      </p>
+      {pending ? (
+        <div className="flex flex-col gap-2">
+          <progress
+            aria-label="Audit progress"
+            max={crawled?.maxPages ?? 30}
+            value={progress && progress.phase !== "crawl" ? (crawled?.maxPages ?? 30) : (crawled?.pages ?? 0)}
+            className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted [&::-moz-progress-bar]:bg-highlight [&::-webkit-progress-bar]:bg-surface-muted [&::-webkit-progress-value]:bg-highlight"
+          />
+          <p id="audit-help" role="status" className="truncate text-sm text-muted-foreground">
+            {describe(progress)}
+          </p>
+        </div>
+      ) : (
+        <p id="audit-help" className="text-sm text-muted-foreground">
+          We crawl up to 30 pages on the same site, respect robots.txt, and never visit private network addresses.
+        </p>
+      )}
       <p id="audit-error" role="alert" className="text-sm font-medium text-critical empty:hidden">
         {error}
       </p>

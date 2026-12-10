@@ -73,3 +73,14 @@ test("unknown report shows not found", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 });
+
+// Proves: progress is visible while the audit runs (a slow site makes the crawl last
+// long enough to see), with a progress bar, and the flow still ends on the report.
+test("shows live progress while auditing", async ({ page }) => {
+  await page.goto("/audit");
+  await page.getByLabel("Website address").fill("http://127.0.0.1:4104/");
+  await page.getByRole("button", { name: "Run audit" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /Crawled \d+ pages?/ })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Audit progress" })).toBeVisible();
+  await page.waitForURL(/\/report\//, { timeout: 90_000 });
+});

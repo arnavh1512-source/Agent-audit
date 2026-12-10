@@ -17,7 +17,7 @@ export default defineConfig({
     {
       // Fixture websites with known faults (tests/fixtures/sites) for the app to audit.
       command: "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/e2e/serve-fixtures.ts",
-      url: "http://127.0.0.1:4103/",
+      url: "http://127.0.0.1:4104/",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
