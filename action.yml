@@ -1,0 +1,34 @@
+name: Agent Audit
+description: Audit a website for the mistakes AI coding agents commonly make (SEO, accessibility, links, security) and fail the build on serious issues.
+author: Arnav Kunal Hendre
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  url:
+    description: The site to audit, for example https://my-site.example (must be publicly reachable).
+    required: true
+  fail-on:
+    description: "Fail the step when issues at this severity or above are found: critical, warning or never."
+    required: false
+    default: critical
+  server:
+    description: The Agent Audit server to use.
+    required: false
+    default: https://ai-crawler-seven.vercel.app
+  fail-on-error:
+    description: "If true, fail the step when the audit can't run (rate limit, outage). By default that's only a warning."
+    required: false
+    default: "false"
+outputs:
+  score:
+    description: The score out of 100.
+  report-url:
+    description: Link to the full report with fix prompts.
+  critical:
+    description: Number of critical issues.
+  warnings:
+    description: Number of warnings.
+runs:
+  using: node24
+  main: action/run.mjs

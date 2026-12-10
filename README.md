@@ -60,6 +60,32 @@ Then ask your agent something like: *"Audit https://my-site.example with agent-a
 
 It has the same protections as the website: the SSRF-safe fetcher, the same 5 audits per hour per IP (shared with the website), and input size limits. Text quoted from audited sites is returned inside a marked data block, with a note telling the agent it's data, not instructions.
 
+## Use it in GitHub Actions
+
+Fail a pull request or deployment when a change introduces serious problems ([spec 18](specs/18-github-action.md)):
+
+```yaml
+name: Agent Audit
+on:
+  deployment_status:
+jobs:
+  audit:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: arnavh1512-source/Agent-audit@main
+        with:
+          url: ${{ github.event.deployment_status.environment_url }}
+          fail-on: critical   # critical | warning | never
+```
+
+- **Outputs:** `score`, `report-url`, `critical` and `warnings`. A job summary shows the score and a table of problems, with a link to the full report.
+- **Limits:**
+  - The audit runs on the Agent Audit server, so the URL must be publicly reachable. Vercel previews are login-protected by default.
+  - The same 5 audits per hour per IP apply.
+  - A rate limit or outage only adds a warning unless you set `fail-on-error: true`.
+- **This repo runs it on itself** after every production deploy ([`.github/workflows/agent-audit.yml`](.github/workflows/agent-audit.yml)).
+
 ## Run it locally
 
 ```bash
