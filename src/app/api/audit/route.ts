@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { newReportId, withScheme } from "@/lib/audit/input";
 import { runAudit } from "@/lib/audit/run";
+import { describeProblems, settingProblems } from "@/lib/config";
 import { getStore, StorageNotConfiguredError } from "@/lib/db/store";
 import type { ReportStore } from "@/lib/db/types";
 import type { ProgressEvent } from "@/lib/crawler/crawl";
@@ -120,7 +121,9 @@ async function performAudit(
 function failure(err: unknown): [number, Record<string, unknown>] {
   if (err instanceof StorageNotConfiguredError || err instanceof SaltNotConfiguredError) {
     console.error(err.message);
-    return [503, { error: "Audits are temporarily unavailable (server not configured)." }];
+    // Only setting NAMES are shown (never values), so the site owner can fix it from the error.
+    const missing = describeProblems(settingProblems(process.env));
+    return [503, { error: `Audits are temporarily unavailable: the server isn't fully configured (${missing || "storage"}).` }];
   }
   console.error("audit failed", err);
   return [500, { error: "Something went wrong while auditing. Please try again." }];
