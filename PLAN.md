@@ -221,10 +221,10 @@ Arnav asked to "take full advantage of the repos even if it changes the Claude s
 
 | Repo (licence) | Pinned at | What it does for this project |
 |---|---|---|
-| garrytan/gstack (MIT) | `9d8fe5c` | `/review` before every PR (bugs that pass CI); `/qa` on the running app; `/plan-eng-review` on each spec. Its setup adds two hooks to `~/.claude/settings.json`: a destructive-command guard and a session cleanup step. The credential-blocking pre-push hook is turned on. |
+| garrytan/gstack (MIT) | `9d8fe5c` | `/review` before every PR (bugs that pass CI); `/qa` on the running app; `/plan-eng-review` on each spec. Its setup adds two hooks to `~/.claude/settings.json`: a destructive-command guard and a session cleanup step. Its credential-blocking pre-push hook is switched on in gstack's config, but it's only installed into a repo when `/gstack-ship` runs there, so it is **not yet active in this repo**. |
 | addyosmani/agent-skills (MIT) | `57d90c8` | `spec-driven-development` (spec format), `test-driven-development`, `security-and-hardening` (security self-review), `performance-optimization` and `accessibility-engineering` (Lighthouse milestone), `code-review-and-quality` |
 | multica-ai/andrej-karpathy-skills (MIT) | `2c60614` | `karpathy-guidelines`: think before coding, simplicity, surgical changes, verify with tests. Summarised in our own words in AGENTS.md |
-| AgriciDaniel/claude-seo (MIT) | `v2.7.1` | Cross-check of our SEO rules (§5, done); `/seo audit` on Arnav's real sites at milestone 13, to compare against Agent Audit's own findings |
+| AgriciDaniel/claude-seo (MIT) | `v2.7.1` (`f317970`) | Cross-check of our SEO rules (§5, done); `/seo audit` on Arnav's real sites at milestone 13, to compare against Agent Audit's own findings |
 | pbakaus/impeccable (Apache-2.0) | already installed | `critique`/`audit` of the landing page and report UI |
 | microsoft/playwright-cli | already installed | Inspecting selectors while writing e2e tests |
 | obra/superpowers | already installed | `verification-before-completion`, `systematic-debugging` |
