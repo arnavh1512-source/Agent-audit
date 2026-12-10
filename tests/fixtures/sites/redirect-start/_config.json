@@ -1,0 +1,1 @@
+{ "routes": { "/": { "redirect": "/home", "status": 301 }, "/old-page": { "redirect": "/page", "status": 301 } } }
