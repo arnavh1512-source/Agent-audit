@@ -1,4 +1,5 @@
 import "server-only";
+import { PRIVATE_SUBNETS } from "./policy";
 import { RENDER_SCRIPT } from "./script";
 import { RenderUnavailableError, type RenderOutput, type Renderer } from "./types";
 
@@ -27,8 +28,6 @@ chmod -R a+rwX ${DIR}
 touch ${DIR}/.ready
 `;
 
-// Private, loopback, link-local and reserved ranges: denied even if a DNS answer points there.
-const PRIVATE_SUBNETS = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16", "100.64.0.0/10", "0.0.0.0/8", "fc00::/7", "fe80::/10", "::1/128"];
 
 type SandboxModule = typeof import("@vercel/sandbox");
 
