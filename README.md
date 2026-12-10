@@ -124,6 +124,8 @@ Every report shows **what this audit covered** (pages audited, pages found but l
 
 ## Results
 
+- **Accuracy vs claude-seo** ([docs/accuracy.md](docs/accuracy.md)), 2026-12-10: on 32 labelled pages across 18 shared page-level categories, Agent Audit had 100% precision and 100% recall. claude-seo 2.7.1 had 100% precision and 96% recall; its one miss is a deliberate trailing-slash design choice, not a bug. Small, self-labelled test: see the limits in the doc.
+
 - **Lighthouse on production (2026-12-10):** 98–100 in all four categories on `/`, `/audit` and `/design-check`, mobile and desktop. Report pages: SEO 63 on purpose (`noindex`); mobile performance went from 86 to 96 after PR #23 removed a layout shift (CLS 0.245 → 0). Details: [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md).
 - **Self-audit on production (2026-12-10):** Agent Audit audited its own live site over HTTPS: **100/100, zero issues** ([report](https://ai-crawler-seven.vercel.app/report/5dCtEkv2bVyu), expires after 30 days).
 - **Real-site audits** of Arnav's own live sites ([docs/real-site-audits.md](docs/real-site-audits.md)), 2026-12-10, before fixes: scores 61–87 across five sites, 0 critical. Most common findings: missing canonicals (4 of 5 sites), missing sitemaps (3), and missing security headers (2). After fixes: [PLACEHOLDER].

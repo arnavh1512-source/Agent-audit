@@ -1,0 +1,597 @@
+{
+  "tools": {
+    "claudeSeo": "2.7.1"
+  },
+  "agentAudit": {
+    "byCategory": {
+      "title-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "title-too-long": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "title-too-short": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "description-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "description-too-long": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "h1-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "h1-multiple": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "canonical-missing": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "canonical-elsewhere": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "noindex": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "img-alt-missing": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "lang-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "viewport-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "og-image-missing": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "jsonld-invalid": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "og-url-mismatch": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "meta-refresh": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "mixed-content": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "overall": {
+      "tp": 27,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "disagreements": []
+  },
+  "claudeSeo": {
+    "byCategory": {
+      "title-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "title-too-long": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "title-too-short": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "description-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "description-too-long": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "h1-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "h1-multiple": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "canonical-missing": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "canonical-elsewhere": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1,
+        "recall": 0.5,
+        "f1": 0.6666666666666666
+      },
+      "noindex": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "img-alt-missing": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "lang-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "viewport-missing": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "og-image-missing": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "jsonld-invalid": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "og-url-mismatch": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "meta-refresh": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "mixed-content": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "overall": {
+      "tp": 26,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1,
+      "recall": 0.9629629629629629,
+      "f1": 0.9811320754716981
+    },
+    "disagreements": [
+      {
+        "page": "canonical-trailing-slash",
+        "category": "canonical-elsewhere",
+        "kind": "missed"
+      }
+    ]
+  },
+  "raw": {
+    "clean": {
+      "agentAudit": [],
+      "claudeSeo": [
+        "thin-content"
+      ]
+    },
+    "clean-2": {
+      "agentAudit": [],
+      "claudeSeo": [
+        "thin-content"
+      ]
+    },
+    "title-missing": {
+      "agentAudit": [
+        "title-missing"
+      ],
+      "claudeSeo": [
+        "missing-title",
+        "thin-content"
+      ]
+    },
+    "title-long": {
+      "agentAudit": [
+        "title-too-long"
+      ],
+      "claudeSeo": [
+        "thin-content",
+        "title-too-long"
+      ]
+    },
+    "title-short": {
+      "agentAudit": [
+        "title-too-short"
+      ],
+      "claudeSeo": [
+        "thin-content",
+        "title-too-short"
+      ]
+    },
+    "title-emoji": {
+      "agentAudit": [],
+      "claudeSeo": [
+        "thin-content"
+      ]
+    },
+    "title-svg-only": {
+      "agentAudit": [
+        "title-missing"
+      ],
+      "claudeSeo": [
+        "missing-title",
+        "thin-content"
+      ]
+    },
+    "desc-missing": {
+      "agentAudit": [
+        "meta-description-missing"
+      ],
+      "claudeSeo": [
+        "missing-meta-description",
+        "thin-content"
+      ]
+    },
+    "desc-long": {
+      "agentAudit": [
+        "meta-description-too-long"
+      ],
+      "claudeSeo": [
+        "meta-description-too-long",
+        "thin-content"
+      ]
+    },
+    "h1-missing": {
+      "agentAudit": [
+        "h1-missing"
+      ],
+      "claudeSeo": [
+        "missing-h1",
+        "thin-content"
+      ]
+    },
+    "h1-multiple": {
+      "agentAudit": [
+        "h1-multiple"
+      ],
+      "claudeSeo": [
+        "multiple-h1",
+        "thin-content"
+      ]
+    },
+    "canonical-missing": {
+      "agentAudit": [
+        "canonical-missing"
+      ],
+      "claudeSeo": [
+        "missing-canonical",
+        "thin-content"
+      ]
+    },
+    "canonical-relative-self": {
+      "agentAudit": [],
+      "claudeSeo": [
+        "thin-content"
+      ]
+    },
+    "canonical-elsewhere": {
+      "agentAudit": [
+        "canonical-points-elsewhere"
+      ],
+      "claudeSeo": [
+        "canonical-points-elsewhere",
+        "thin-content"
+      ]
+    },
+    "canonical-trailing-slash": {
+      "agentAudit": [
+        "canonical-points-elsewhere"
+      ],
+      "claudeSeo": [
+        "thin-content"
+      ]
+    },
+    "noindex-meta": {
+      "agentAudit": [
+        "noindex"
+      ],
+      "claudeSeo": [
+        "noindex",
+        "thin-content"
+      ]
+    },
+    "noindex-googlebot": {
+      "agentAudit": [
+        "noindex"
+      ],
+      "claudeSeo": [
+        "noindex",
+        "thin-content"
+      ]
+    },
+    "max-image-preview": {
+      "agentAudit": [],
+      "claudeSeo": [
+        "thin-content"
+      ]
+    },
+    "noindex-header": {
+      "agentAudit": [
+        "noindex"
+      ],
+      "claudeSeo": [
+        "noindex-header",
+        "thin-content"
+      ]
+    },
+    "img-alt-missing": {
+      "agentAudit": [
+        "img-alt-missing"
+      ],
+      "claudeSeo": [
+        "images-missing-alt",
+        "thin-content"
+      ]
+    },
+    "img-alt-empty": {
+      "agentAudit": [],
+      "claudeSeo": [
+        "thin-content"
+      ]
+    },
+    "lang-missing": {
+      "agentAudit": [
+        "html-lang-missing"
+      ],
+      "claudeSeo": [
+        "missing-lang",
+        "thin-content"
+      ]
+    },
+    "lang-empty": {
+      "agentAudit": [
+        "html-lang-missing"
+      ],
+      "claudeSeo": [
+        "missing-lang",
+        "thin-content"
+      ]
+    },
+    "viewport-missing": {
+      "agentAudit": [
+        "viewport-missing"
+      ],
+      "claudeSeo": [
+        "missing-viewport",
+        "thin-content"
+      ]
+    },
+    "og-image-missing": {
+      "agentAudit": [
+        "og-image-missing"
+      ],
+      "claudeSeo": [
+        "missing-og-image",
+        "thin-content"
+      ]
+    },
+    "jsonld-invalid": {
+      "agentAudit": [
+        "jsonld-invalid"
+      ],
+      "claudeSeo": [
+        "invalid-jsonld",
+        "thin-content"
+      ]
+    },
+    "jsonld-graph": {
+      "agentAudit": [],
+      "claudeSeo": [
+        "thin-content"
+      ]
+    },
+    "og-url-mismatch": {
+      "agentAudit": [
+        "og-url-mismatch"
+      ],
+      "claudeSeo": [
+        "og-url-differs-from-canonical",
+        "thin-content"
+      ]
+    },
+    "meta-refresh": {
+      "agentAudit": [
+        "meta-refresh"
+      ],
+      "claudeSeo": [
+        "meta-refresh-redirect",
+        "thin-content"
+      ]
+    },
+    "mixed-script": {
+      "agentAudit": [
+        "mixed-content"
+      ],
+      "claudeSeo": [
+        "mixed-content",
+        "thin-content"
+      ]
+    },
+    "http-link-only": {
+      "agentAudit": [],
+      "claudeSeo": [
+        "links-to-http",
+        "thin-content"
+      ]
+    },
+    "multi-problem": {
+      "agentAudit": [
+        "h1-missing",
+        "meta-description-missing",
+        "title-too-short",
+        "viewport-missing"
+      ],
+      "claudeSeo": [
+        "missing-h1",
+        "missing-meta-description",
+        "missing-viewport",
+        "thin-content",
+        "title-too-short"
+      ]
+    }
+  }
+}
