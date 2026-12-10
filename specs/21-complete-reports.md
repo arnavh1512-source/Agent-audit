@@ -48,3 +48,26 @@ Arnav's rule: **one audit must show every issue at once.** If you fix everything
 
 ## Open question
 1. **Should this go first,** before the GitHub Action, the accuracy test and the AI plan? (Recommended: yes. They all build on reports being complete.)
+
+## Appendix: cascade table (reviewed 2026-12-10)
+A **cascade** is a fix that could trigger a different check. The test that enforces this table is `tests/unit/report/cascade.test.ts`. If a fix instruction stops naming its full target, that test fails.
+
+| Fixing… | could trigger… | so its instruction says |
+|---|---|---|
+| title too long / too short | the opposite length issue, duplicate titles | 30–60 characters, unique |
+| description too long / too short | the opposite length issue, duplicate descriptions | 120–160 characters, unique |
+| canonical missing / multiple / elsewhere / broken / loop | og:url mismatch | keep og:url the same as the canonical |
+| Open Graph incomplete | og:url mismatch | og:url the same as the canonical |
+| invalid JSON-LD | incomplete JSON-LD | `@context` and `@type` on every item |
+| image alt missing | filename-style alt text | a description, not a file name or filler word |
+| broken link (by creating the page) | every page-basics check on the new page | title, description, one `<h1>`, canonical, Open Graph, sitemap |
+| redirect chain / loop | temporary redirect | one permanent hop (301 or 308) |
+| no HTTPS | HSTS missing, insecure cookies (these only apply on HTTPS) | add Strict-Transport-Security and `Secure` cookies |
+| no CSP | clickjacking (a CSP without `frame-ancestors`) | include `frame-ancestors` |
+| no sitemap | noindex pages in the sitemap (critical) | list indexable pages only |
+
+**Known exception:** a canonical deliberately left pointing elsewhere (a true duplicate) stays reported as information. The instruction says so, so it's a choice, not a loop.
+
+**Implementation notes:**
+- Fix prompts' "change only what's needed" line now allows "any related tags named above", so an agent doesn't refuse the related fix.
+- The report page already folds each issue type into an expandable section. It now lists every occurrence inside it, with no "…and N more", instead of adding a separate "Show all" button.

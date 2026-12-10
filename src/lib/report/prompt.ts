@@ -31,7 +31,7 @@ export function buildFixPrompt(entry: CatalogEntry, issues: Issue[], siteUrl: st
     `What to do: ${entry.instructions}`,
     "",
     "Constraints:",
-    "- Change only what's needed for this issue. Don't modify unrelated content, styling or metadata.",
+    "- Change only what's needed for this issue (including any related tags named above). Don't modify unrelated content, styling or metadata.",
     "- Use the site's framework's normal way of doing this (for example the Next.js Metadata API, Astro's <head>, or plain HTML).",
     "- If something is unclear (for example, whether a page is meant to be hidden), ask me before changing it.",
     "",
