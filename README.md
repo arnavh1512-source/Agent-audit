@@ -87,6 +87,8 @@ This is a project about **directing AI agents and checking their work**, so the 
 
 ## Limits
 
+Every report shows **what this audit covered** (pages audited, pages found but left out by a limit, links not checked, and a warning when a site is probably built in the browser), so a score is never mistaken for the whole site. When coverage is complete, fixing every listed issue gives 100: a test proves it ([spec 21](specs/21-complete-reports.md)).
+
 - Reads the HTML the server sends; **no JavaScript rendering**, so client-rendered sites look nearly empty.
 - At most 30 pages and 150 extra link checks per audit; a 60-second crawl budget.
 - Length limits and the score are guidelines I chose, not Google rules (the formula is shown on every report).

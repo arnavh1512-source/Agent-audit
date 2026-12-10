@@ -1,0 +1,20 @@
+{
+  "headers": {
+    "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+    "x-content-type-options": "nosniff"
+  },
+  "routes": {
+    "/old": {
+      "redirect": "/a",
+      "status": 301
+    },
+    "/temp": {
+      "redirect": "/b",
+      "status": 301
+    },
+    "/spin": {
+      "redirect": "/a",
+      "status": 301
+    }
+  }
+}

@@ -62,11 +62,8 @@ export function securityPageIssues(page: PageData): Issue[] {
   if (s.passwordOnHttp) add("insecure-form", "critical", "A password field is on a page served over plain HTTP, so passwords are sent unencrypted.");
   for (const action of s.insecureFormActions) add("insecure-form", "critical", `A form on this HTTPS page submits to plain HTTP: ${action}`);
 
-  if (s.insecureResources.length > 0) {
-    const n = s.insecureResources.length;
-    const shown = s.insecureResources.slice(0, 5).join(", ") + (n > 5 ? ` and ${n - 5} more` : "");
-    add("mixed-content", "warning", `This HTTPS page loads ${n} resource${n === 1 ? "" : "s"} over plain HTTP: ${shown}`);
-  }
+  // One issue per insecure resource, so every file to fix is listed (spec 21).
+  for (const resource of s.insecureResources) add("mixed-content", "warning", `This HTTPS page loads ${resource} over plain HTTP.`);
   return issues;
 }
 

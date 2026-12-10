@@ -79,8 +79,10 @@ describe("securityPageIssues", () => {
       <img src="//img.example/c.png" alt="c">
       <img src="/d.png" alt="d">
       <a href="http://elsewhere.example/">a plain link is fine</a>`);
+    // One issue per insecure resource (spec 21: no cut-off lists).
     expect(securityPageIssues(p).map((i) => [i.id, i.detail])).toEqual([
-      ["mixed-content", "This HTTPS page loads 2 resources over plain HTTP: http://cdn.example/app.js, http://img.example/a.png"],
+      ["mixed-content", "This HTTPS page loads http://cdn.example/app.js over plain HTTP."],
+      ["mixed-content", "This HTTPS page loads http://img.example/a.png over plain HTTP."],
     ]);
     // The same page on plain HTTP: mixed content doesn't apply.
     expect(securityPageIssues(page(`<script src="http://cdn.example/app.js"></script>`, "http://site.test/")).filter((i) => i.id === "mixed-content")).toEqual([]);
