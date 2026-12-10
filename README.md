@@ -10,7 +10,7 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 
 ## What it checks
 
-36 rules. Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
+35 checks (plus one notice when the link-check limit is reached). Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
 
 | Area | Examples |
 |---|---|
