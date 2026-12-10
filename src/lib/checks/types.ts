@@ -1,3 +1,5 @@
+import type { SecretMatch } from "./security";
+
 export type Severity = "critical" | "warning" | "info";
 
 export type Issue = {
@@ -23,4 +25,14 @@ export type PageData = {
   metaRefresh: string | null;
   lang: string | null; // <html lang>
   viewport: string | null; // <meta name="viewport"> content
+  security: {
+    /** http:// scripts, styles, images, iframes and media on an HTTPS page (resolved, de-duplicated). */
+    insecureResources: string[];
+    /** Form actions that resolve to http:// on an HTTPS page. */
+    insecureFormActions: string[];
+    /** A password field on a page served over plain HTTP. */
+    passwordOnHttp: boolean;
+    /** Known secret formats found in the HTML, already masked (raw values are never kept). */
+    secrets: SecretMatch[];
+  };
 };

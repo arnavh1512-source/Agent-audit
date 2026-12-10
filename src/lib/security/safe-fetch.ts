@@ -52,6 +52,8 @@ export type SafeFetchResult = {
   url: string; // final URL after redirects
   status: number;
   headers: Record<string, string>;
+  /** Every Set-Cookie header (headers keeps only the first value of a repeated header). */
+  setCookies?: string[];
   contentType: string;
   body: string;
   truncated: boolean;
@@ -233,7 +235,9 @@ export async function safeFetch(input: string, options: SafeFetchOptions = {}): 
 
       const headers: Record<string, string> = {};
       for (const [k, v] of Object.entries(res.headers)) headers[k] = headerValue(v);
-      return { url: key, status, headers, contentType, body: text, truncated, redirects };
+      const raw = res.headers["set-cookie"];
+      const setCookies = Array.isArray(raw) ? raw : raw ? [raw] : [];
+      return { url: key, status, headers, setCookies, contentType, body: text, truncated, redirects };
     }
   } finally {
     await agent.close().catch(() => {});

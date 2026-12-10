@@ -4,7 +4,7 @@
  * - "{{PORT}}" inside HTML/XML/TXT files is replaced with the server's port, so
  *   fixtures can contain absolute links to other test hostnames. When the request's
  *   Host is 127.0.0.1:<port>, "site.test:<port>" is rewritten to that host.
- * - Optional _config.json: { "routes": { "/path": { status, redirect, delayMs, headers } } }
+ * - Optional _config.json: { "headers": {...sent on every response}, "routes": { "/path": { status, redirect, delayMs, headers } } }
  * - Records every request path and the maximum number of requests in flight.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -35,9 +35,9 @@ export const FIXTURES_DIR = path.resolve(import.meta.dirname, "../fixtures/sites
 export async function startFixtureServer(site: string, listenPort = 0): Promise<FixtureServer> {
   const root = path.join(FIXTURES_DIR, site);
   const configPath = path.join(root, "_config.json");
-  const routes: Record<string, RouteConfig> = existsSync(configPath)
-    ? JSON.parse(readFileSync(configPath, "utf8")).routes ?? {}
-    : {};
+  const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {};
+  const routes: Record<string, RouteConfig> = config.routes ?? {};
+  const siteHeaders: Record<string, string> = config.headers ?? {};
   const requests: string[] = [];
   let inFlight = 0;
   let max = 0;
@@ -64,7 +64,7 @@ export async function startFixtureServer(site: string, listenPort = 0): Promise<
       const route = routes[urlPath.split("?")[0]] ?? {};
       if (route.delayMs) await new Promise((r) => setTimeout(r, route.delayMs));
       if (route.redirect) {
-        res.writeHead(route.status ?? 301, { location: route.redirect.replaceAll("{{PORT}}", String(port)), ...route.headers });
+        res.writeHead(route.status ?? 301, { ...siteHeaders, location: route.redirect.replaceAll("{{PORT}}", String(port)), ...route.headers });
         return void res.end();
       }
       const file = resolveFile(urlPath);
@@ -83,7 +83,7 @@ export async function startFixtureServer(site: string, listenPort = 0): Promise<
         const host = req.headers.host ?? "";
         if (host.startsWith("127.0.0.1:")) body = body.replaceAll(`site.test:${port}`, host);
       }
-      res.writeHead(route.status ?? 200, { "content-type": type, ...route.headers });
+      res.writeHead(route.status ?? 200, { ...siteHeaders, "content-type": type, ...route.headers });
       res.end(body);
     } finally {
       inFlight--;

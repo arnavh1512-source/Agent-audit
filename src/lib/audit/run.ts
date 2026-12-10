@@ -1,5 +1,6 @@
 import { parsePage } from "@/lib/checks/parse";
 import { runPageChecks } from "@/lib/checks/page";
+import { securityHeaderIssues, securityPageIssues } from "@/lib/checks/security";
 import { runSiteChecks } from "@/lib/checks/site";
 import type { Issue, PageData } from "@/lib/checks/types";
 import { crawl, type CrawlOptions, type CrawlResult } from "@/lib/crawler/crawl";
@@ -41,7 +42,11 @@ export async function runAudit(url: string, options: { crawl?: CrawlOptions; col
     const page = parsePage(p.html, p.finalUrl);
     pages.push(page);
     issues.push(...runPageChecks(page, { isHomepage: p.finalUrl === homepage, inSitemap: sitemapUrls.has(p.finalUrl), xRobotsTag: p.xRobotsTag }));
+    issues.push(...securityPageIssues(page));
   }
+  // Header checks run once, on the start page (spec 17).
+  const start = result.pages[0];
+  if (start) issues.push(...securityHeaderIssues({ url: start.finalUrl, headers: start.headers, setCookies: start.setCookies }));
   issues.push(
     ...runSiteChecks({
       siteOrigin: result.siteOrigin,

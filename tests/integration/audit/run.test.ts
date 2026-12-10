@@ -26,7 +26,9 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
   });
 
   // Proves: every planted site-level fault is found, with the right severity, on the
-  // right URL, in stable order, and nothing else is reported.
+  // right URL, in stable order, and nothing else is reported. The fixture server sends no
+  // security headers for this site, so the three header checks that apply to plain HTTP
+  // fire on the start page (spec 17); HSTS and cookie checks don't apply to HTTP.
   it("faulty site produces exactly the expected issues", async () => {
     server = await startFixtureServer("faulty");
     const o = server.origin();
@@ -37,6 +39,8 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
       ["critical", "canonical-loop", "/loop-a"],
       ["critical", "canonical-target-broken", "/canon-broken"],
       ["critical", "redirect-loop", "/spin"],
+      ["warning", "clickjacking-unprotected", "/"],
+      ["warning", "csp-missing", "/"],
       ["warning", "meta-description-duplicate", "/a"],
       ["warning", "redirect-chain", "/old"],
       ["warning", "sitemap-missing", ""],
@@ -44,6 +48,7 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
       ["info", "canonical-points-elsewhere", "/canon-broken"],
       ["info", "canonical-points-elsewhere", "/loop-a"],
       ["info", "canonical-points-elsewhere", "/loop-b"],
+      ["info", "nosniff-missing", "/"],
       ["info", "redirect-temporary", "/temp"],
       ["info", "robots-missing", ""],
     ]);
