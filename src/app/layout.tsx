@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { ThemeScript } from "@/components/theme-script";
+import { SITE_NAME, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +16,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Agent Audit",
+  metadataBase: new URL(siteUrl()),
+  title: SITE_NAME,
   description: "Audit a website for the mistakes AI coding agents commonly make.",
+  openGraph: { siteName: SITE_NAME, type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

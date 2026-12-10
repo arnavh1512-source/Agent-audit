@@ -44,9 +44,10 @@ export function ThemeToggle() {
       type="button"
       onClick={() => setTheme(next)}
       aria-label={theme ? `Switch to ${next} theme` : "Toggle theme"}
-      className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-foreground hover:bg-surface-muted"
+      className="whitespace-nowrap rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-foreground hover:bg-surface-muted sm:px-3"
     >
-      {theme === null ? "Theme" : theme === "dark" ? "Light mode" : "Dark mode"}
+      {theme === null ? "Theme" : theme === "dark" ? "Light" : "Dark"}
+      <span className="hidden sm:inline">{theme === null ? "" : " mode"}</span>
     </button>
   );
 }

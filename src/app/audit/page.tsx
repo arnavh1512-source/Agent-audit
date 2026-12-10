@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { AuditForm } from "./audit-form";
 
-export const metadata: Metadata = {
-  title: "Audit a website | Agent Audit",
-  description: "Crawl up to 30 pages of your site and get a report of the SEO and HTML mistakes AI coding agents commonly make, with a fix prompt for each.",
-  alternates: { canonical: "/audit" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Audit a website for AI agent mistakes | Agent Audit",
+  description:
+    "Crawl up to 30 pages of your site and get a report of the SEO and HTML mistakes AI coding agents commonly make, with a fix prompt for each.",
+  path: "/audit",
+});
 
 export default function AuditPage() {
   return (

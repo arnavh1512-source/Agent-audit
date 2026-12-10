@@ -13,4 +13,12 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
+  /* Browser surfaces carry the design too: selection, caret, form accents. */
+  ::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+  html {
+    caret-color: var(--color-primary);
+    accent-color: var(--color-primary);
+  }
 }

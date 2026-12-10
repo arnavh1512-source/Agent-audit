@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { DesignCheck } from "./design-check";
 import { EXAMPLE_CLASS } from "./sample";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Design Check: find hard-coded colours | Agent Audit",
-  description: "Paste CSS or Tailwind classes and find raw hex values and default palette classes that should be semantic design tokens. Runs in your browser.",
-  alternates: { canonical: "/design-check" },
-};
+  description:
+    "Paste CSS or Tailwind classes and find raw hex values and default palette classes that should be semantic design tokens. Runs in your browser.",
+  path: "/design-check",
+});
 
 export default function DesignCheckPage() {
   return (
