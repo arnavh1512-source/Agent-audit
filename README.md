@@ -72,7 +72,6 @@ This is a project about **directing AI agents and checking their work**, so the 
 - JSON-LD is checked for shape (`@context`, `@type`), not against the full schema.org vocabulary.
 - The canonical-loop check only sees loops between crawled pages.
 - Missing reports return HTTP 200 with a not-found page (streaming), marked `noindex`.
-- Expired reports are hidden, not yet deleted.
 
 ## Results
 
@@ -87,7 +86,6 @@ This is a project about **directing AI agents and checking their work**, so the 
 4. **More checks:** `lang` attribute, orphan pages (in the sitemap but not linked), hreflang, image sizes, mixed content.
 5. **An MCP server** so coding agents can call `audit_site` themselves and fix what they find.
 6. **An Azure deployment path** (App Service with `output: "standalone"`), matching where many teams deploy.
-7. Delete expired reports on a schedule.
 
 ## Credits and references
 

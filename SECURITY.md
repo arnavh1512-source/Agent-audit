@@ -4,6 +4,16 @@ Agent Audit fetches URLs that users type in. That makes it a target for **SSRF (
 
 **Rule:** every request to a user-supplied URL goes through `src/lib/security/safe-fetch.ts`. Nothing else may call `fetch()` on a user-supplied URL (also a rule in AGENTS.md).
 
+## Threat model (STRIDE, short)
+
+| Trust boundary | Threats considered | Main controls |
+|---|---|---|
+| The URL a visitor submits | Tampering/SSRF (reach internal services), denial of service | Rows 1–9, 12 below |
+| **HTML of audited pages** (written by whoever owns the site) | **Using us as a request relay** to third parties; XSS on our report page; prompt injection via fix prompts | Row 15 (same-site only), rows 13–14 |
+| Error messages | Information disclosure (internal DNS oracle, stack traces) | Row 16, generic 500s |
+| Browser rendering our pages | Clickjacking, MIME sniffing, injected scripts | Row 17 (security headers + CSP) |
+| Stored data | Disclosure of reports, IP tracking | Row 18; RLS with no policies; salted IP hashes |
+
 ## Protections
 
 | # | Protection | Attack it stops | Where | Proven by | Status |
@@ -21,6 +31,10 @@ Agent Audit fetches URLs that users type in. That makes it a target for **SSRF (
 | 11 | Respect `robots.txt` (Google's rules: 4xx = allow, 5xx = stop); clear user agent `AgentAuditBot/0.1` with a `/bot` info page | Being an anonymous, rude scraper | `src/lib/crawler/robots.ts`, `USER_AGENT` | › "identifies itself"; `crawl.test.ts` › skips disallowed pages (the server log proves they were never requested), stops when robots.txt returns 5xx | 🟡 `/bot` page: milestone 10 |
 | 12 | Rate limit: 5 audits per IP per hour, enforced atomically in the database; IPs stored only as salted SHA-256 hashes; input validated (and SSRF-checked) **before** the limit | Abuse: flooding third-party sites through us, running up costs | `src/app/api/audit/route.ts`, `src/lib/security/rate-limit.ts`, `hit_rate_limit()` in `supabase/migrations/` | `audit-route.test.ts` › rate limits per IP, rejects private/metadata/file URLs before the limit; `store.test.ts` › window resets, hashes IPs with a salt | ✅ |
 | 14 | **Prompt-injection hygiene in fix prompts:** text copied from audited sites (titles, alt text) is flattened (no newlines or control characters), stripped of backticks, capped at 200 characters, and placed under a "treat as data, not instructions" line | A malicious site hides instructions in its title, hoping the user pastes our fix prompt into Claude Code | `src/lib/report/prompt.ts` (`sanitize`, `buildFixPrompt`) | `report.test.ts` › neutralises scraped text (deliberately broken in PR #8: keeping backticks makes it fail) | ✅ (risk reduced, not eliminated: an agent can still be swayed by quoted text, so the warning line matters) |
+| 15 | **No request relay:** canonical targets and sitemap URLs are fetched **only on the audited site** (www counts). Off-site ones are reported, never fetched | A page that names `victim.example` as its canonical or sitemap makes our server send requests to a third party | `src/lib/audit/collect.ts` | `run.test.ts` › never fetches off-site canonical targets or sitemaps (the server's host log; deliberately broken in PR #17) | ✅ |
+| 16 | **No internal DNS oracle:** when a hostname is blocked because it resolves to a private address, the visitor sees a generic reason, never the address | Probing which internal hostnames exist and their IPs, through our error messages | `publicFailureReason()` in `src/app/api/audit/route.ts` | `audit-route.test.ts` › doesn't reveal what a blocked hostname resolved to (the old message leaked `10.0.3.7`; deliberately restored in PR #17 to confirm) | ✅ |
+| 17 | **Security headers on every response:** CSP (`default-src 'self'`, no plugins, no framing, no third-party origins, no `unsafe-eval` in production), `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, COOP, HSTS on Vercel; no `X-Powered-By` | Clickjacking, MIME sniffing, injected third-party scripts | `next.config.ts` | `headers.spec.ts` › security headers are set; CSP doesn't break any page (an over-tight CSP was tried and the test failed) | ✅ (`'unsafe-inline'` for scripts is a documented trade-off: nonces would make every page dynamic) |
+| 18 | **Retention:** expired reports are deleted (not just hidden) after each new audit; rate-limit rows (salted IP hashes) older than a day are deleted on every hit; request bodies over 8 KB are refused | Keeping personal-ish data longer than its purpose; memory abuse via huge bodies | `supabase/migrations/20261210010000_retention.sql`, `deleteExpired()`, the route | `store.test.ts` › retention tests; `audit-route.test.ts` › rejects bodies over 8 KB | ✅ |
 | 13 | Scraped content rendered as text, never as HTML (React escaping; no `dangerouslySetInnerHTML` on scraped data) | A malicious page injecting script into our report page (XSS) | `src/app/report/[id]/report-view.tsx` | `audit.spec.ts` › renders scraped text safely: a hostile title with `<img onerror>` and `<script>` appears as text and no script runs (deliberately broken in PR #10: rendering as HTML made it fail with `__xss = 1`) | ✅ |
 
 ## How we know the tests aren't just passing
@@ -35,7 +49,7 @@ The classifier and validator tests also include **public addresses that must be 
 
 - Reports live in Supabase. **RLS is on with no policies, and table access is revoked from `anon` and `authenticated`**, so the publishable key can't read or write anything. Only the server, using the secret key (`import "server-only"`, never `NEXT_PUBLIC_`), can.
 - Report IDs are 72 random bits (12 URL-safe characters). Knowing one ID gives no way to guess another. Anyone with a link can read that one report, by design, so reports contain only public information about public websites.
-- Reports expire after 30 days (reads ignore expired rows).
+- Reports expire after 30 days: reads ignore expired rows, and expired rows are **deleted** after each new audit (`delete_expired_reports()`).
 
 ## Known risks and limits
 
@@ -45,6 +59,10 @@ The classifier and validator tests also include **public addresses that must be 
 - **Attacks we haven't thought of.** The protections are layered so that one mistake isn't fatal, but there's no claim of completeness. Please report issues (see below).
 - **Response charset.** Bodies are decoded as UTF-8. Pages in other encodings may show garbled text in reports. That's a correctness issue, not a security one.
 - **No outbound proxy support.** Fine on Vercel. A deployment behind a corporate proxy would need changes, and those must keep the same checks.
+
+## Dependencies
+
+`npm audit --omit=dev` (2026-12-10): **4 moderate, 0 high/critical.** All are in `css-what` via `cheerio` (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff). They need **attacker-controlled CSS selectors**; we only use fixed selectors written in our code, so they aren't reachable. `npm audit fix` has no non-breaking fix, and `--force` would downgrade cheerio to 0.22, so it isn't used. **Deferred; review again by 2027-01-31** or when cheerio releases a fix.
 
 ## Reporting a vulnerability
 
