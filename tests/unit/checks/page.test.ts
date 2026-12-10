@@ -9,7 +9,7 @@ const home = { isHomepage: true, xRobotsTag: "" };
 const inner = { isHomepage: false, xRobotsTag: "" };
 const check = (html: string, url = "https://page.test/", ctx = inner) => runPageChecks(parsePage(html, url), ctx);
 const ids = (html: string, url?: string, ctx = inner) => check(html, url, ctx).map((i) => i.id);
-const head = (inside: string, body = "<h1>x</h1>") => `<html><head>${inside}</head><body>${body}</body></html>`;
+const head = (inside: string, body = "<h1>x</h1>") => `<html lang="en"><head>${inside}</head><body>${body}</body></html>`;
 
 // A head that passes everything, so focused tests only see the rule under test.
 const GOOD = [
@@ -18,6 +18,7 @@ const GOOD = [
   '<link rel="canonical" href="https://page.test/">',
   '<meta property="og:title" content="t"><meta property="og:description" content="d">',
   '<meta property="og:image" content="https://page.test/i.png"><meta property="og:url" content="https://page.test/">',
+  '<meta name="viewport" content="width=device-width, initial-scale=1">',
 ].join("");
 
 describe("page checks: fixtures", () => {
@@ -39,6 +40,8 @@ describe("page checks: fixtures", () => {
       ["img-alt-missing", "warning"],
       ["img-alt-filename", "info"],
       ["meta-refresh", "info"],
+      ["html-lang-missing", "warning"],
+      ["viewport-missing", "warning"],
     ]);
     const byId = Object.fromEntries(issues.map((i) => [i.id, i.detail]));
     expect(byId["title-too-long"]).toContain("73 characters");
@@ -55,6 +58,19 @@ describe("page checks: fixtures", () => {
 });
 
 describe("page checks: rules", () => {
+  // Proves: lang must be present AND non-empty; a region subtag is fine. The viewport
+  // must actually set width=device-width (a viewport tag without it doesn't help phones).
+  it("lang and viewport edge cases", () => {
+    const page = (htmlAttrs: string, viewport: string) =>
+      ids(`<html ${htmlAttrs}><head>${GOOD.replace(/<meta name="viewport"[^>]*>/, "")}${viewport}</head><body><h1>x</h1></body></html>`).filter((i) => i === "html-lang-missing" || i === "viewport-missing");
+    const vp = '<meta name="viewport" content="width=device-width, initial-scale=1">';
+    expect(page('lang="en-GB"', vp)).toEqual([]);
+    expect(page('lang=" "', vp)).toEqual(["html-lang-missing"]);
+    expect(page("", vp)).toEqual(["html-lang-missing"]);
+    expect(page('lang="en"', '<meta name="viewport" content="initial-scale=1">')).toEqual(["viewport-missing"]);
+    expect(page('lang="en"', "")).toEqual(["viewport-missing"]);
+  });
+
   // Proves: length limits are exactly 30–60, measured after collapsing whitespace.
   it("title length boundaries", () => {
     const withTitle = (t: string) => ids(head(GOOD.replace(/<title>.*?<\/title>/, `<title>${t}</title>`)));
