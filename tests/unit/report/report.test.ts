@@ -112,3 +112,11 @@ describe("buildReport", () => {
     expect(r.groups[1].entries[1].fixPrompt).toBeNull();
   });
 });
+
+describe("scoreBand", () => {
+  // Proves: band boundaries are exactly 90 and 50, used by real reports AND the landing sample.
+  it("bands at 90 and 50", async () => {
+    const { scoreBand } = await import("@/lib/report/band");
+    expect([100, 90, 89, 54, 50, 49, 0].map((s) => scoreBand(s).label)).toEqual(["Good", "Good", "Needs work", "Needs work", "Needs work", "Poor", "Poor"]);
+  });
+});
