@@ -47,3 +47,6 @@ next-env.d.ts
 
 # allow committing the example env file
 !.env.example
+
+# local screenshots
+.redesign-preview-*.png

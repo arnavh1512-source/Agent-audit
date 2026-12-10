@@ -1,10 +1,98 @@
 # Agent Audit
 
-Audits websites for the mistakes AI coding agents commonly make. **Work in progress**: see [PLAN.md](PLAN.md).
+**Find the mistakes your AI coding agent left on your website.**
+
+Agent Audit crawls up to 30 pages of a site and reports the SEO and HTML mistakes coding agents commonly make: duplicate titles, a `noindex` left on from staging, canonicals that point in circles, redirect chains, links to pages that were never built, missing alt text, broken structured data. Each problem comes with a plain-English explanation and a **ready-to-paste fix prompt for Claude Code**. Reports have shareable links.
+
+A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default Tailwind palette classes) that should be semantic design tokens. It runs entirely in the browser.
+
+> A portfolio project built by directing AI coding agents (Claude Code), with specs, tests and pull requests for every feature. Live site: [PLACEHOLDER: production URL]
+
+## What it checks
+
+36 rules. Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
+
+| Area | Examples |
+|---|---|
+| Page basics | missing/long/short/duplicate titles and descriptions, `noindex` (critical on the homepage or when the page is in the sitemap), h1 count |
+| Canonicals | missing, multiple, pointing elsewhere, broken or redirecting target, loops, conflict with `noindex` |
+| Redirects and links | chains (>1 hop), loops, temporary 302/307, broken internal links (HEAD, confirmed with GET) |
+| Site files | missing sitemap (index followed one level), missing/erroring robots.txt, HTTPS missing or HTTP not redirecting |
+| Sharing and structured data | Open Graph image/title/description/url, og:url vs canonical, JSON-LD missing/invalid/incomplete |
+| Accessibility basics | images without `alt`, filename-style alt text, meta refresh |
+
+## How it works
+
+```
+POST /api/audit {url}
+  → validate (zod + SSRF rules)        src/app/api/audit/route.ts
+  → rate limit 5/hour per hashed IP     src/lib/security/rate-limit.ts + hit_rate_limit() in Postgres
+  → crawl: same site, robots.txt, ≤30 pages, 3 at a time      src/lib/crawler/
+      every request through safeFetch (SSRF guard)            src/lib/security/safe-fetch.ts
+  → collect: link statuses, canonical targets, sitemap, HTTPS src/lib/audit/collect.ts
+  → page checks + site checks (pure functions)                src/lib/checks/
+  → score, explanations, sanitised fix prompts                src/lib/report/
+  → save to Supabase, return id → /report/<id>                src/lib/db/
+```
+
+- **Checks are pure functions** (data in, issues out), so they're tested against fixture HTML without the internet.
+- **Every outbound request goes through one SSRF-safe fetcher**: http(s) only, default ports, every DNS answer must be public, DNS pinning (no rebinding), every redirect re-checked, timeouts and a size cap. See [SECURITY.md](SECURITY.md).
+- **Stack:** Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS v4 with OKLCH semantic tokens ([DESIGN.md](DESIGN.md)), Supabase Postgres, Vercel.
+
+## Run it locally
 
 ```bash
 npm install
-npm run dev
+npm run dev            # http://localhost:3000 (in-memory storage, reports vanish on restart)
 ```
 
-The full README (what it does, how it works, limits, next steps) is milestone 14.
+```bash
+npm run lint && npm run typecheck && npm test   # unit + integration (Vitest)
+npm run test:e2e                                # Playwright: builds the app, serves fixture sites
+```
+
+Copy `.env.example` to `.env.local` to use Supabase locally. Database schema: [`supabase/migrations/`](supabase/migrations/).
+
+## How it was built
+
+This is a project about **directing AI agents and checking their work**, so the process is part of the deliverable:
+
+- **Plan first:** [PLAN.md](PLAN.md) with a decisions log.
+- **Spec before code:** one spec per feature in [`specs/`](specs/), with acceptance criteria and test cases (one was written late; that's logged).
+- **One branch and one PR per feature**, each with *what changed / why / how tested / risks / self-review*.
+- **Tests that can fail:** every test has a `// Proves:` comment; fixtures have **exact** expected issue lists; a "clean" fixture must produce zero issues; important tests were deliberately broken once to confirm they go red. 155 unit/integration tests, 21 Playwright tests, including **Agent Audit auditing its own site** and axe-core WCAG 2.1 AA checks in light and dark.
+- **Honest mistake log:** [AI-MISTAKES.md](AI-MISTAKES.md) lists every real mistake (mine and the tools'), how it was caught and how it was fixed. When a mistake repeated, a rule went into [AGENTS.md](AGENTS.md).
+- **Agent context:** [AGENTS.md](AGENTS.md) (project rules) and a project skill, [`.claude/skills/add-audit-check`](.claude/skills/add-audit-check/SKILL.md).
+
+## Limits
+
+- Reads the HTML the server sends; **no JavaScript rendering**, so client-rendered sites look nearly empty.
+- At most 30 pages and 150 extra link checks per audit; a 60-second crawl budget.
+- Length limits and the score are guidelines I chose, not Google rules (the formula is shown on every report).
+- JSON-LD is checked for shape (`@context`, `@type`), not against the full schema.org vocabulary.
+- The canonical-loop check only sees loops between crawled pages.
+- Missing reports return HTTP 200 with a not-found page (streaming), marked `noindex`.
+- Expired reports are hidden, not yet deleted.
+
+## Results
+
+- **Lighthouse (local production build, 2026-12-10, before the redesign):** 98–100 in all four categories on `/`, `/audit` and `/design-check`; report pages score 63 for SEO on purpose (they're `noindex`). Details: [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md). Production: [PLACEHOLDER].
+- **Real-site audits** (dental clinic and portfolio, before and after): [PLACEHOLDER: docs/real-site-audits.md, to be done].
+
+## What I'd build next
+
+1. **JavaScript rendering** (headless browser in a Vercel Sandbox) for client-rendered sites.
+2. **A background job queue** (Vercel Queues/Workflows) so audits don't run inside the request, with progress streaming to the page.
+3. **Scheduled re-audits** with a diff ("2 new problems since last week"), and a GitHub Action that fails a PR when the score drops.
+4. **More checks:** `lang` attribute, orphan pages (in the sitemap but not linked), hreflang, image sizes, mixed content.
+5. **An MCP server** so coding agents can call `audit_site` themselves and fix what they find.
+6. **An Azure deployment path** (App Service with `output: "standalone"`), matching where many teams deploy.
+7. Delete expired reports on a schedule.
+
+## Credits and references
+
+Starred repos used as **process references and installed Claude Code skills** (no code copied): [garrytan/gstack](https://github.com/garrytan/gstack) (pre-PR review), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (behaviour rules in AGENTS.md), [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo) (check rules cross-check), [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (design review). Libraries: cheerio, robots-parser, ipaddr.js, undici, zod, Playwright, Vitest, axe-core.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
