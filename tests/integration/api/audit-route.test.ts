@@ -10,7 +10,8 @@ import { startFixtureServer, testResolver, type FixtureServer } from "../../help
 // with the fixture resolver for this file only.
 vi.mock("node:dns", async (orig) => {
   const real = await orig<typeof import("node:dns")>();
-  const lookup = async (host: string, opts?: unknown) => (host.endsWith(".test") ? testResolver(host) : real.promises.lookup(host, opts as never));
+  const lookup = async (host: string, opts?: unknown) =>
+    host === "internal-db.test" ? [{ address: "10.0.3.7", family: 4 }] : host.endsWith(".test") ? testResolver(host) : real.promises.lookup(host, opts as never);
   return { ...real, default: { ...real, promises: { ...real.promises, lookup } }, promises: { ...real.promises, lookup } };
 });
 
@@ -82,5 +83,25 @@ describe("POST /api/audit", () => {
     const res = await post({ url: "http://nothing-here.test:1/" });
     expect(res.status).toBe(422);
     expect((await res.json()).error).toMatch(/^Couldn't load/);
+  });
+});
+
+describe("information disclosure and size limits", () => {
+  // Proves: a hostname that resolves to a private address is refused WITHOUT revealing
+  // that address, so the API can't be used to map internal DNS names.
+  it("doesn't reveal what a blocked hostname resolved to", async () => {
+    const res = await post({ url: "http://internal-db.test:1/" }, "198.51.100.40");
+    expect(res.status).toBe(422);
+    const { error } = await res.json();
+    expect(error).toContain("private or reserved network address");
+    expect(error).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
+  });
+
+  // Proves: oversized bodies are refused before parsing, and the rate limit isn't touched.
+  it("rejects bodies over 8 KB", async () => {
+    const spy = vi.spyOn(store, "hitRateLimit");
+    const res = await post(JSON.stringify({ url: "https://example.com", pad: "x".repeat(9000) }));
+    expect(res.status).toBe(413);
+    expect(spy).not.toHaveBeenCalled();
   });
 });

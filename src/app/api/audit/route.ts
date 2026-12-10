@@ -9,15 +9,33 @@ import { SafeFetchError, testOptionsFromEnv, validateUrl } from "@/lib/security/
 // An audit crawls up to 30 pages with a 60 s budget, plus link checks.
 export const maxDuration = 120;
 
+const MAX_BODY_BYTES = 8 * 1024;
+
 const Body = z.object({ url: z.string().trim().min(1, "Enter a URL").max(2048, "That URL is too long") });
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) => Response.json(body, { status, headers });
+
+/**
+ * What we tell the visitor when the start page fails. A DNS-based block must NOT echo the
+ * private address the hostname resolved to: that would let anyone use us as an oracle
+ * to map internal hostnames ("db.internal resolves to 10.0.3.7").
+ */
+function publicFailureReason(page: { error: string | null; errorReason: string | null } | undefined): string {
+  if (!page) return "unknown error";
+  if (page.error === "blocked") return "it points to a private or reserved network address";
+  if (page.error === "timeout") return "the site took too long to respond";
+  if (page.error === "redirect_loop" || page.error === "too_many_redirects") return "it redirects in a loop or too many times";
+  return "the site couldn't be reached";
+}
 
 export async function POST(request: Request) {
   // 1. Validate input (before the rate limit, so typos don't use up the quota).
   let raw: unknown;
   try {
-    raw = await request.json();
+    // Our requests are tiny ({"url": ...}). Refuse big bodies before parsing them.
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) return json(413, { error: "Request too large." });
+    raw = JSON.parse(text);
   } catch {
     return json(400, { error: "Send JSON like {\"url\": \"https://example.com\"}." });
   }
@@ -44,8 +62,7 @@ export async function POST(request: Request) {
     // 3. Audit.
     const audit = await runAudit(url.href, { crawl: { fetchOptions } });
     if (audit.crawl.stoppedReason === "start_failed") {
-      const first = audit.crawl.pages[0];
-      return json(422, { error: `Couldn't load ${url.href}: ${first?.errorReason ?? first?.error ?? "unknown error"}.` });
+      return json(422, { error: `Couldn't load ${url.href}: ${publicFailureReason(audit.crawl.pages[0])}.` });
     }
 
     // 4. Save and return the shareable id.
@@ -60,6 +77,9 @@ export async function POST(request: Request) {
       meta: { stoppedReason: audit.crawl.stoppedReason, skippedByRobots: audit.crawl.skipped.length, robotsStatus: audit.crawl.robots.status },
       report,
     });
+    // Retention: expired reports are deleted, not just hidden. Cheap (indexed) and
+    // best-effort, so a cleanup failure never fails the audit.
+    await store.deleteExpired().catch((err) => console.error("cleanup failed", err));
     return json(201, { id });
   } catch (err) {
     if (err instanceof StorageNotConfiguredError || err instanceof SaltNotConfiguredError) {
