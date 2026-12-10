@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { CopyButton } from "@/components/copy-button";
+import { SeverityBar } from "@/components/severity-bar";
 import type { Severity } from "@/lib/checks/types";
 import { getStore } from "@/lib/db/store";
 import type { StoredReport } from "@/lib/db/types";
 import { SEVERITY_LABEL } from "@/lib/report/catalog";
+import { scoreBand } from "@/lib/report/band";
 import { PENALTY } from "@/lib/report/score";
 
 const MAX_ISSUES_SHOWN = 50;
@@ -15,11 +17,6 @@ const severityStyles: Record<Severity, string> = {
   info: "bg-info-subtle text-info",
 };
 
-function band(score: number) {
-  if (score >= 90) return { label: "Good", className: "text-success" };
-  if (score >= 50) return { label: "Needs work", className: "text-warning" };
-  return { label: "Poor", className: "text-critical" };
-}
 
 const stoppedNote: Record<string, string> = {
   max_pages: "The crawl stopped at the 30-page limit, so some pages weren't audited.",
@@ -33,7 +30,7 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
   const stored: StoredReport | null = await getStore().getReport(id);
   if (!stored) notFound();
   const { report } = stored;
-  const b = band(report.score);
+  const b = scoreBand(report.score);
   const host = new URL(stored.finalUrl).host;
 
   return (
@@ -55,14 +52,9 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
             <span className="text-lg text-muted-foreground">/ 100</span>
             <span className="mark ml-3 px-1.5 text-lg font-semibold">{b.label}</span>
           </p>
-          <dl className="flex gap-6 text-sm">
-            {(["critical", "warning", "info"] as const).map((s) => (
-              <div key={s}>
-                <dt className="text-muted-foreground">{SEVERITY_LABEL[s]}</dt>
-                <dd className={`text-2xl font-semibold tabular-nums ${severityStyles[s].split(" ")[1]}`}>{report.counts[s]}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="w-full max-w-xs">
+            <SeverityBar counts={report.counts} />
+          </div>
         </div>
         {stoppedNote[stored.meta.stoppedReason] && <p className="mt-4 text-sm text-warning">{stoppedNote[stored.meta.stoppedReason]}</p>}
         {stored.meta.skippedByRobots > 0 && (

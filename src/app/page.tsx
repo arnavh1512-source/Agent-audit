@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuditForm } from "@/app/audit/audit-form";
+import { SampleReport } from "@/components/sample-report";
 import { Specimen } from "@/components/specimen";
 import { jsonLdScript, pageMetadata, SITE_NAME, siteUrl } from "@/lib/site";
 
@@ -10,23 +11,18 @@ const DESCRIPTION =
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: "/" });
 
-const CHECKS = [
-  { title: "Search basics", items: ["Missing, duplicate or overlong titles", "Missing or duplicate meta descriptions", "A noindex left on from staging", "Missing or multiple h1 headings"] },
-  { title: "Canonicals and redirects", items: ["Missing, multiple or misdirected canonicals", "Canonicals that loop or point at broken pages", "Redirect chains, loops and temporary redirects", "HTTP that doesn't redirect to HTTPS"] },
-  { title: "Links and site files", items: ["Internal links to pages that don't exist", "Missing sitemap.xml or robots.txt", "Pages in the sitemap that say noindex"] },
-  { title: "Sharing and structured data", items: ["Missing Open Graph image, title or URL", "Broken or incomplete JSON-LD", "og:url that disagrees with the canonical"] },
-  { title: "Accessibility and mobile", items: ["Images with no alt attribute", "Alt text that's just a filename", "No page language or mobile viewport tag"] },
-  { title: "Design tokens", items: ["Hard-coded hex and RGB colour values", "Default palette classes instead of semantic tokens", "Checked in your browser: paste and go"] },
+type Sev = "critical" | "warning" | "info";
+const CHECKS: { title: string; items: [string, Sev][] }[] = [
+  { title: "Search basics", items: [["A noindex left on from staging", "critical"], ["Missing or duplicate titles", "warning"], ["Missing or duplicate meta descriptions", "warning"], ["Missing main heading", "warning"]] },
+  { title: "Canonicals and redirects", items: [["Canonicals that loop or point at broken pages", "critical"], ["Redirect loops", "critical"], ["HTTP that doesn't redirect to HTTPS", "critical"], ["Redirect chains", "warning"]] },
+  { title: "Links and site files", items: [["Internal links to pages that don't exist", "critical"], ["Missing sitemap.xml", "warning"], ["Missing robots.txt", "info"]] },
+  { title: "Sharing and structured data", items: [["Broken JSON-LD", "critical"], ["No social preview image", "warning"], ["Incomplete Open Graph tags", "info"]] },
+  { title: "Accessibility and mobile", items: [["Images with no alt attribute", "warning"], ["No page language or mobile viewport", "warning"], ["Alt text that's just a filename", "info"]] },
+  { title: "Design tokens", items: [["Hard-coded hex and RGB values", "warning"], ["Default palette classes", "warning"], ["Runs in your browser: paste and go", "info"]] },
 ];
+const SEV_TEXT: Record<Sev, string> = { critical: "text-critical", warning: "text-warning", info: "text-info" };
+const SEV_LABEL: Record<Sev, string> = { critical: "Critical", warning: "Warning", info: "Info" };
 
-const EXAMPLE_PROMPT = `Fix this issue on my website https://yourclinic.com/: Several pages share one title.
-
-Affected:
-- https://yourclinic.com/: 3 pages share the title "Home | Bright Smile": /, /services, /contact
-
-What to do: Give each listed page its own unique title (30–60 characters) describing that page's specific content.
-
-When you're done: List each URL with its new title and confirm no two titles are the same.`;
 
 export default function Home() {
   const url = siteUrl();
@@ -66,6 +62,24 @@ export default function Home() {
         <Specimen />
       </section>
 
+      <section aria-labelledby="sample" className="border-t border-border">
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-start">
+          <div className="lg:sticky lg:top-10">
+            <h2 id="sample" className="font-display text-3xl font-bold tracking-[-0.01em] sm:text-4xl">
+              What you get back
+            </h2>
+            <p className="mt-4 max-w-sm text-muted-foreground">
+              A score, the problems ordered by how much they hurt, a plain explanation of each, and a prompt that names the exact pages for Claude
+              Code to fix. This example comes from a made-up clinic site, rendered by the same code as real reports.
+            </p>
+            <Link href="/audit" className="mt-6 inline-block rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:opacity-90">
+              Audit your site
+            </Link>
+          </div>
+          <SampleReport />
+        </div>
+      </section>
+
       <section aria-labelledby="checks" className="border-t border-border bg-surface">
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div>
@@ -81,9 +95,12 @@ export default function Home() {
               <div key={group.title} className="border-t border-border pt-4">
                 <dt className="font-semibold">{group.title}</dt>
                 <dd>
-                  <ul className="mt-2 space-y-1.5 text-muted-foreground">
-                    {group.items.map((item) => (
-                      <li key={item}>{item}</li>
+                  <ul className="mt-2 space-y-1.5">
+                    {group.items.map(([item, sev]) => (
+                      <li key={item} className="flex items-baseline justify-between gap-3">
+                        <span className="text-muted-foreground">{item}</span>
+                        <span className={`shrink-0 text-xs font-semibold ${SEV_TEXT[sev]}`}>{SEV_LABEL[sev]}</span>
+                      </li>
                     ))}
                   </ul>
                 </dd>
@@ -115,12 +132,6 @@ export default function Home() {
               </li>
             ))}
           </ol>
-          <figure className="mt-14 max-w-3xl">
-            <figcaption className="text-sm text-muted-foreground">What a fix prompt looks like</figcaption>
-            <pre tabIndex={0} aria-label="Example fix prompt" className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-surface p-5 font-mono text-sm leading-6">
-              {EXAMPLE_PROMPT}
-            </pre>
-          </figure>
         </div>
       </section>
 
