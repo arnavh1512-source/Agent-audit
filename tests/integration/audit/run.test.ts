@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { runAudit } from "@/lib/audit/run";
+import { buildReport } from "@/lib/report/build";
 import { safeFetch } from "@/lib/security/safe-fetch";
 import { startFixtureServer, TEST_FETCH_OPTIONS, type FixtureServer } from "../../helpers/fixture-server";
 
@@ -23,6 +24,27 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
     const res = await runAudit(`${server.origin()}/`, options());
     expect(res.issues).toEqual([]);
     expect(res.pagesAudited).toBe(3);
+    // Spec 21: nothing was left out, so a 100 here really means the whole site.
+    expect(res.coverage).toEqual({ pagesAudited: 3, maxPages: 30, notCrawled: [], skippedByRobots: [], linksNotChecked: 0, likelyClientRendered: false, complete: true });
+  });
+
+  // Proves (spec 21, T4): when the page limit stops the crawl, the pages that were found
+  // but not audited are listed by URL and the audit is marked incomplete (never silent).
+  it("lists the pages a page limit left out", async () => {
+    server = await startFixtureServer("clean");
+    const o = server.origin();
+    const res = await runAudit(`${o}/`, { ...options(), crawl: { fetchOptions: TEST_FETCH_OPTIONS, delayMs: 0, maxPages: 1 } });
+    expect(res.pagesAudited).toBe(1);
+    expect([...res.coverage.notCrawled].sort()).toEqual([`${o}/contact`, `${o}/services`]);
+    expect(res.coverage).toMatchObject({ maxPages: 1, complete: false, likelyClientRendered: false });
+  });
+
+  // Proves (spec 21, T5): a site whose HTML links nowhere (built in the browser, like 4 of
+  // Arnav's 5 real sites) is flagged, so "1 page audited" isn't mistaken for "whole site".
+  it("warns when a site is probably built in the browser", async () => {
+    server = await startFixtureServer("spa");
+    const res = await runAudit(`${server.origin()}/`, options());
+    expect(res.coverage).toMatchObject({ pagesAudited: 1, likelyClientRendered: true, complete: false });
   });
 
   // Proves: every planted site-level fault is found, with the right severity, on the
@@ -42,9 +64,11 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
       ["warning", "clickjacking-unprotected", "/"],
       ["warning", "csp-missing", "/"],
       ["warning", "meta-description-duplicate", "/a"],
+      ["warning", "meta-description-duplicate", "/b"],
       ["warning", "redirect-chain", "/old"],
       ["warning", "sitemap-missing", ""],
       ["warning", "title-duplicate", "/a"],
+      ["warning", "title-duplicate", "/b"],
       ["info", "canonical-points-elsewhere", "/canon-broken"],
       ["info", "canonical-points-elsewhere", "/loop-a"],
       ["info", "canonical-points-elsewhere", "/loop-b"],
@@ -56,7 +80,19 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
     expect(detail("redirect-chain")).toBe(`${o}/old takes 2 redirects: ${o}/old (301) → ${o}/older (301) → ${o}/a. Linked from ${o}/.`);
     expect(detail("canonical-loop")).toBe(`Canonicals point in a circle: ${o}/loop-a → ${o}/loop-b → ${o}/loop-a`);
     expect(detail("canonical-target-broken")).toBe(`The canonical ${o}/gone returns 404.`);
-    expect(detail("title-duplicate")).toBe(`2 pages share the title "Duplicate Title Shared By Two Fixture Pages": ${o}/a, ${o}/b`);
+    expect(detail("title-duplicate")).toBe(`This page's title "Duplicate Title Shared By Two Fixture Pages" is also used by 1 other page: ${o}/b`);
+  });
+
+  // Proves (spec 21, T1, the convergence test): one audit lists everything. "faulty-fixed"
+  // is the faulty site with every reported issue fixed by following its fix prompt
+  // literally (no extra knowledge). Its audit scores 100 with zero issues, so there is no
+  // second wave of problems that only appears after the first wave is fixed.
+  it("fixing everything one report lists gives 100", async () => {
+    server = await startFixtureServer("faulty-fixed");
+    const res = await runAudit(`${server.origin()}/`, options());
+    expect(res.issues).toEqual([]);
+    expect(buildReport(res.issues, res.crawl.siteOrigin, res.coverage).score).toBe(100);
+    expect(res.coverage.complete).toBe(true);
   });
 
   // Proves: the link-check budget holds, and the overflow is reported instead of silently dropped.

@@ -87,6 +87,8 @@ This is a project about **directing AI agents and checking their work**, so the 
 
 ## Limits
 
+Every report shows **what this audit covered** (pages audited, pages found but left out by a limit, links not checked, and a warning when a site is probably built in the browser), so a score is never mistaken for the whole site. When coverage is complete, fixing every listed issue gives 100: a test proves it ([spec 21](specs/21-complete-reports.md)).
+
 - Reads the HTML the server sends; **no JavaScript rendering**, so client-rendered sites look nearly empty.
 - At most 30 pages and 150 extra link checks per audit; a 60-second crawl budget.
 - Length limits and the score are guidelines I chose, not Google rules (the formula is shown on every report).
@@ -98,7 +100,7 @@ This is a project about **directing AI agents and checking their work**, so the 
 
 - **Lighthouse on production (2026-12-10):** 98–100 in all four categories on `/`, `/audit` and `/design-check`, mobile and desktop. Report pages: SEO 63 on purpose (`noindex`); mobile performance went from 86 to 96 after PR #23 removed a layout shift (CLS 0.245 → 0). Details: [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md).
 - **Self-audit on production (2026-12-10):** Agent Audit audited its own live site over HTTPS: **100/100, zero issues** ([report](https://ai-crawler-seven.vercel.app/report/5dCtEkv2bVyu), expires after 30 days).
-- **Real-site audits** (dental clinic and portfolio, before and after): [PLACEHOLDER: docs/real-site-audits.md, to be done].
+- **Real-site audits** of Arnav's own live sites ([docs/real-site-audits.md](docs/real-site-audits.md)), 2026-12-10, before fixes: scores 61–87 across five sites, 0 critical. Most common findings: missing canonicals (4 of 5 sites), missing sitemaps (3), and missing security headers (2). After fixes: [PLACEHOLDER].
 
 ## What I'd build next
 

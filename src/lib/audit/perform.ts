@@ -76,7 +76,7 @@ export async function performAudit(
       return [422, { error: `Couldn't load ${url.href}: ${publicFailureReason(audit.crawl.pages[0])}.` }];
     }
     onProgress?.({ phase: "saving" });
-    const report = buildReport(audit.issues, audit.crawl.siteOrigin);
+    const report = buildReport(audit.issues, audit.crawl.siteOrigin, audit.coverage);
     const id = newReportId();
     await store.saveReport({
       id,

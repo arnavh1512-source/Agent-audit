@@ -5,11 +5,10 @@ import { SeverityBar } from "@/components/severity-bar";
 import type { Severity } from "@/lib/checks/types";
 import { getStore } from "@/lib/db/store";
 import type { StoredReport } from "@/lib/db/types";
+import type { Coverage } from "@/lib/report/build";
 import { SEVERITY_LABEL } from "@/lib/report/catalog";
 import { scoreBand } from "@/lib/report/band";
 import { PENALTY } from "@/lib/report/score";
-
-const MAX_ISSUES_SHOWN = 50;
 
 const severityStyles: Record<Severity, string> = {
   critical: "bg-critical-subtle text-critical",
@@ -24,6 +23,43 @@ const stoppedNote: Record<string, string> = {
   robots_unavailable: "robots.txt returned a server error, so only the start page was audited.",
 };
 
+/** What this audit could and couldn't see (spec 21). Every URL listed is the audited site's own, shown as text. */
+function CoverageBox({ coverage: c }: { coverage: Coverage }) {
+  const notes: string[] = [];
+  if (c.likelyClientRendered)
+    notes.push("Only the start page was found: its HTML links to no other page, so this site is probably built in the browser with JavaScript. Other pages weren't audited.");
+  if (c.notCrawled.length > 0) notes.push(`${c.notCrawled.length} page${c.notCrawled.length === 1 ? " was" : "s were"} found but not audited (limit: ${c.maxPages} pages and 60 seconds per audit).`);
+  if (c.linksNotChecked > 0) notes.push(`${c.linksNotChecked} internal link${c.linksNotChecked === 1 ? " was" : "s were"} not checked (limit: 150 link checks per audit).`);
+  if (c.skippedByRobots.length > 0) notes.push(`${c.skippedByRobots.length} page${c.skippedByRobots.length === 1 ? " was" : "s were"} skipped because the site's robots.txt asks crawlers not to visit ${c.skippedByRobots.length === 1 ? "it" : "them"}.`);
+  return (
+    <div className="mt-4 rounded-md border border-border bg-background p-4 text-sm" data-testid="coverage">
+      <h2 className="font-semibold">What this audit covered</h2>
+      <p className="mt-1 text-muted-foreground">
+        {c.complete
+          ? `Everything we could reach: ${c.pagesAudited} page${c.pagesAudited === 1 ? "" : "s"}, with every internal link checked.`
+          : `${c.pagesAudited} page${c.pagesAudited === 1 ? "" : "s"} audited. The score only covers these.`}
+      </p>
+      {notes.length > 0 && (
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-warning">
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+      {c.notCrawled.length + c.skippedByRobots.length > 0 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer font-medium">Pages not audited</summary>
+          <ul className="mt-2 space-y-1 break-all font-mono text-muted-foreground">
+            {[...c.notCrawled, ...c.skippedByRobots].map((u) => (
+              <li key={u}>{u}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export async function ReportView({ params }: { params: Promise<{ id: string }> }) {
   await connection(); // per-request data: expiry depends on the current time
   const { id } = await params;
@@ -32,6 +68,7 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
   const { report } = stored;
   const b = scoreBand(report.score);
   const host = new URL(stored.finalUrl).host;
+  const partial = report.coverage ? !report.coverage.complete : false;
 
   return (
     <>
@@ -51,14 +88,21 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
             </span>
             <span className="text-lg text-muted-foreground">/ 100</span>
             <span className="mark ml-3 px-1.5 text-lg font-semibold">{b.label}</span>
+            {partial && <span className="ml-2 text-sm text-muted-foreground">for the pages we could check</span>}
           </p>
           <div className="w-full max-w-xs">
             <SeverityBar counts={report.counts} />
           </div>
         </div>
-        {stoppedNote[stored.meta.stoppedReason] && <p className="mt-4 text-sm text-warning">{stoppedNote[stored.meta.stoppedReason]}</p>}
-        {stored.meta.skippedByRobots > 0 && (
-          <p className="mt-2 text-sm text-muted-foreground">{stored.meta.skippedByRobots} page(s) were skipped because robots.txt disallows them.</p>
+        {report.coverage ? (
+          <CoverageBox coverage={report.coverage} />
+        ) : (
+          <>
+            {stoppedNote[stored.meta.stoppedReason] && <p className="mt-4 text-sm text-warning">{stoppedNote[stored.meta.stoppedReason]}</p>}
+            {stored.meta.skippedByRobots > 0 && (
+              <p className="mt-2 text-sm text-muted-foreground">{stored.meta.skippedByRobots} page(s) were skipped because robots.txt disallows them.</p>
+            )}
+          </>
         )}
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-4">
           <span className="text-sm text-muted-foreground">Share this report:</span>
@@ -76,7 +120,9 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
       </section>
 
       {report.groups.length === 0 && (
-        <p className="mt-8 rounded-lg border border-border bg-surface p-6 text-lg">No problems found. Nice work.</p>
+        <p className="mt-8 rounded-lg border border-border bg-surface p-6 text-lg">
+          {partial ? "No problems found in the pages we could check. See what this audit covered above." : "No problems found. Nice work."}
+        </p>
       )}
 
       {report.groups.map((group) => (
@@ -102,14 +148,14 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
                     <h3 className="text-sm font-semibold">Where</h3>
                     {/* Scraped values are rendered as plain text (React escapes them). Never as HTML. */}
                     <ul className="mt-2 flex flex-col gap-2 text-sm">
-                      {entry.issues.slice(0, MAX_ISSUES_SHOWN).map((issue, i) => (
+                      {/* Every occurrence, never cut short (spec 21); the section stays collapsed until opened. */}
+                      {entry.issues.map((issue, i) => (
                         <li key={i} className="break-words">
                           <span className="font-mono text-muted-foreground">{issue.url}</span>
                           <br />
                           {issue.detail}
                         </li>
                       ))}
-                      {entry.issues.length > MAX_ISSUES_SHOWN && <li>…and {entry.issues.length - MAX_ISSUES_SHOWN} more</li>}
                     </ul>
                     {entry.fixPrompt && (
                       <>

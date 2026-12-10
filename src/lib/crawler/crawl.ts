@@ -29,6 +29,8 @@ export type CrawlResult = {
   pages: CrawledPage[];
   links: InternalLink[];
   skipped: { url: string; reason: "robots" }[];
+  /** Same-site pages found but not fetched because the page or time limit was reached (spec 21). */
+  notCrawled: string[];
   robots: Omit<RobotsInfo, "isAllowed">;
   stoppedReason: "complete" | "max_pages" | "deadline" | "robots_unavailable" | "start_failed";
 };
@@ -126,14 +128,14 @@ export async function crawl(startUrl: string, options: CrawlOptions = {}): Promi
 
   const emptyRobots = { url: new URL("/robots.txt", siteOrigin).href, status: "missing" as const, httpStatus: null, sitemaps: [] };
   if (first.error) {
-    return { startUrl: start, siteOrigin, pages, links, skipped, robots: emptyRobots, stoppedReason: "start_failed" };
+    return { startUrl: start, siteOrigin, pages, links, skipped, notCrawled: [], robots: emptyRobots, stoppedReason: "start_failed" };
   }
 
   // 2. robots.txt
   const robotsInfo = await loadRobots(siteOrigin, fetcher);
   const { isAllowed, ...robots } = robotsInfo;
   if (robots.status === "unavailable") {
-    return { startUrl: start, siteOrigin, pages, links, skipped, robots, stoppedReason: "robots_unavailable" };
+    return { startUrl: start, siteOrigin, pages, links, skipped, notCrawled: [], robots, stoppedReason: "robots_unavailable" };
   }
 
   // 3. Breadth-first crawl with a small worker pool.
@@ -194,5 +196,5 @@ export async function crawl(startUrl: string, options: CrawlOptions = {}): Promi
     stoppedReason = Date.now() >= deadline ? "deadline" : "max_pages";
   }
 
-  return { startUrl: start, siteOrigin, pages, links, skipped, robots, stoppedReason };
+  return { startUrl: start, siteOrigin, pages, links, skipped, notCrawled: queue.map((q) => q.url), robots, stoppedReason };
 }
