@@ -8,7 +8,7 @@ Arnav's own explanations go in [`LEARNING.md`](../../LEARNING.md), in Arnav's wo
 |---|---|---|---|
 | 1 | [What a website is made of, colours, dark mode, tests](01-website-basics.md) | Passed | 8/10 (attempt 1), 2026-12-09 |
 | 2 | [Visiting websites safely (SSRF)](02-ssrf-safe-fetching.md) | Passed | 7/10 (attempt 1), 9/10 (attempt 2), 2026-12-09 |
-| 3 | [How the crawler walks through a website](03-crawler.md) | In progress | |
+| 3 | [How the crawler walks through a website](03-crawler.md) | Passed | 8/10 (attempt 1), 2026-12-10 |
 | 4 | The checks: how we spot mistakes on a page | Not started | |
 | 5 | The score and the fix prompts | Not started | |
 | 6 | Saving reports and stopping abuse (database and rate limits) | Not started | |
