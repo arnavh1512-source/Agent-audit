@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { findSecrets } from "./security";
 import type { PageData } from "./types";
 
 /** Collapse runs of whitespace and trim. Returns null for missing or empty values. */
@@ -16,6 +17,30 @@ function resolve(href: string, base: string): string | null {
   } catch {
     return null;
   }
+}
+
+const SUBRESOURCES = [
+  ["script[src]", "src"],
+  ['link[rel~="stylesheet" i][href]', "href"],
+  ["img[src]", "src"],
+  ["iframe[src]", "src"],
+  ["video[src], audio[src], source[src], embed[src]", "src"],
+  ["object[data]", "data"],
+] as const;
+
+function security($: cheerio.CheerioAPI, html: string, url: string): PageData["security"] {
+  const https = url.startsWith("https:");
+  const insecure = (selector: string, attr: string) =>
+    $(selector)
+      .map((_, el) => resolve($(el).attr(attr) ?? "", url))
+      .get()
+      .filter((u): u is string => u !== null && u.startsWith("http:"));
+  return {
+    insecureResources: https ? [...new Set(SUBRESOURCES.flatMap(([sel, attr]) => insecure(sel, attr)))] : [],
+    insecureFormActions: https ? [...new Set(insecure("form[action]", "action"))] : [],
+    passwordOnHttp: !https && $('input[type="password" i]').length > 0,
+    secrets: findSecrets(html),
+  };
 }
 
 /** Turn a page's HTML into plain data. The only place checks-related code reads HTML. */
@@ -64,5 +89,6 @@ export function parsePage(html: string, url: string): PageData {
     metaRefresh: meta('meta[http-equiv="refresh" i]'),
     lang: clean($("html").first().attr("lang")),
     viewport: meta('meta[name="viewport" i]'),
+    security: security($, html, url),
   };
 }

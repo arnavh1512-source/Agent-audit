@@ -12,6 +12,9 @@ export type CrawledPage = {
   contentType: string;
   html: string; // "" unless the response was HTML
   xRobotsTag: string;
+  /** Response headers (first value of each) and every Set-Cookie, for the security checks. */
+  headers: Record<string, string>;
+  setCookies: string[];
   error: SafeFetchErrorCode | null;
   errorReason: string | null;
   /** Set when this URL redirected to a page that was already crawled. Its HTML is dropped so checks don't count the page twice. */
@@ -65,6 +68,8 @@ async function fetchPage(url: string, depth: number, fetcher: Fetcher): Promise<
       contentType: res.contentType,
       html: isHtml(res.contentType) ? res.body : "",
       xRobotsTag: res.headers["x-robots-tag"] ?? "",
+      headers: res.headers,
+      setCookies: res.setCookies ?? [],
       error: null,
       errorReason: null,
       duplicateOf: null,
@@ -80,6 +85,8 @@ async function fetchPage(url: string, depth: number, fetcher: Fetcher): Promise<
       contentType: "",
       html: "",
       xRobotsTag: "",
+      headers: {},
+      setCookies: [],
       error: err.code,
       errorReason: err.reason,
       duplicateOf: null,

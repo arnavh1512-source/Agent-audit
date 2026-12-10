@@ -18,11 +18,11 @@ const CHECKS: { title: string; items: [string, Sev][] }[] = [
   { title: "Links and site files", items: [["Internal links to pages that don't exist", "critical"], ["Missing sitemap.xml", "warning"], ["Missing robots.txt", "info"]] },
   { title: "Sharing and structured data", items: [["Broken JSON-LD", "critical"], ["No social preview image", "warning"], ["Incomplete Open Graph tags", "info"]] },
   { title: "Accessibility and mobile", items: [["Images with no alt attribute", "warning"], ["No page language or mobile viewport", "warning"], ["Alt text that's just a filename", "info"]] },
+  { title: "Security", items: [["API keys and tokens left in the page", "critical"], ["Forms that send passwords unencrypted", "critical"], ["Missing security headers (CSP, HSTS, framing)", "warning"], ["Cookies without the Secure flag", "warning"]] },
   { title: "Design tokens", items: [["Hard-coded hex and RGB values", "warning"], ["Default palette classes", "warning"], ["Runs in your browser: paste and go", "info"]] },
 ];
 const SEV_TEXT: Record<Sev, string> = { critical: "text-critical", warning: "text-warning", info: "text-info" };
 const SEV_LABEL: Record<Sev, string> = { critical: "Critical", warning: "Warning", info: "Info" };
-
 
 export default function Home() {
   const url = siteUrl();
@@ -169,6 +169,7 @@ export default function Home() {
               <li>At most 30 pages and 150 extra link checks per audit.</li>
               <li>Length limits and the score are guidelines, not Google rules.</li>
               <li>Structured data is checked for shape, not against every schema.org type.</li>
+              <li>Security checks only see what an anonymous visitor sees: the page HTML and response headers. They never probe for hidden files or try attacks, and can&apos;t see keys inside JavaScript bundles or server code.</li>
             </ul>
           </div>
         </div>

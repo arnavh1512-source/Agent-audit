@@ -17,6 +17,7 @@ const page = (path: string, extra: Partial<PageData> = {}): PageData => ({
   metaRefresh: null,
   lang: "en",
   viewport: "width=device-width, initial-scale=1",
+  security: { insecureResources: [], insecureFormActions: [], passwordOnHttp: false, secrets: [] },
   ...extra,
 });
 const ok = (url: string, extra: Partial<UrlStatus> = {}): UrlStatus => ({ url, status: 200, redirects: [], finalUrl: url, error: null, ...extra });
