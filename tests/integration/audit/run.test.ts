@@ -23,6 +23,27 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
     const res = await runAudit(`${server.origin()}/`, options());
     expect(res.issues).toEqual([]);
     expect(res.pagesAudited).toBe(3);
+    // Spec 21: nothing was left out, so a 100 here really means the whole site.
+    expect(res.coverage).toEqual({ pagesAudited: 3, maxPages: 30, notCrawled: [], skippedByRobots: [], linksNotChecked: 0, likelyClientRendered: false, complete: true });
+  });
+
+  // Proves (spec 21, T4): when the page limit stops the crawl, the pages that were found
+  // but not audited are listed by URL and the audit is marked incomplete (never silent).
+  it("lists the pages a page limit left out", async () => {
+    server = await startFixtureServer("clean");
+    const o = server.origin();
+    const res = await runAudit(`${o}/`, { ...options(), crawl: { fetchOptions: TEST_FETCH_OPTIONS, delayMs: 0, maxPages: 1 } });
+    expect(res.pagesAudited).toBe(1);
+    expect([...res.coverage.notCrawled].sort()).toEqual([`${o}/contact`, `${o}/services`]);
+    expect(res.coverage).toMatchObject({ maxPages: 1, complete: false, likelyClientRendered: false });
+  });
+
+  // Proves (spec 21, T5): a site whose HTML links nowhere (built in the browser, like 4 of
+  // Arnav's 5 real sites) is flagged, so "1 page audited" isn't mistaken for "whole site".
+  it("warns when a site is probably built in the browser", async () => {
+    server = await startFixtureServer("spa");
+    const res = await runAudit(`${server.origin()}/`, options());
+    expect(res.coverage).toMatchObject({ pagesAudited: 1, likelyClientRendered: true, complete: false });
   });
 
   // Proves: every planted site-level fault is found, with the right severity, on the
