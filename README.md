@@ -115,7 +115,7 @@ This is a project about **directing AI agents and checking their work**, so the 
 
 Every report shows **what this audit covered** (pages audited, pages found but left out by a limit, links not checked, and a warning when a site is probably built in the browser), so a score is never mistaken for the whole site. When coverage is complete, fixing every listed issue gives 100: a test proves it ([spec 21](specs/21-complete-reports.md)).
 
-- Reads the HTML the server sends; **no JavaScript rendering**, so client-rendered sites look nearly empty.
+- Reads the HTML the server sends. Sites built in the browser (their HTML links nowhere) are opened in an **isolated browser** in a Vercel Sandbox, up to 10 pages ([spec 22](specs/22-js-rendering.md)). If rendering isn't available (first-use setup, or the free allowance is used up), the audit falls back to the HTML and the report says so.
 - At most 30 pages and 150 extra link checks per audit; a 60-second crawl budget.
 - Length limits and the score are guidelines I chose, not Google rules (the formula is shown on every report).
 - JSON-LD is checked for shape (`@context`, `@type`), not against the full schema.org vocabulary.
@@ -132,7 +132,7 @@ Every report shows **what this audit covered** (pages audited, pages found but l
 
 ## What I'd build next
 
-1. **JavaScript rendering** (headless browser in a Vercel Sandbox) for client-rendered sites.
+1. **Rendering for every site** (not only browser-built ones), with screenshots.
 2. **A background job queue** (Vercel Queues/Workflows) so audits don't run inside the request, with progress streaming to the page.
 3. **Scheduled re-audits** with a diff ("2 new problems since last week"), and a GitHub Action that fails a PR when the score drops.
 4. **More checks:** `lang` attribute, orphan pages (in the sitemap but not linked), hreflang, image sizes, mixed content.

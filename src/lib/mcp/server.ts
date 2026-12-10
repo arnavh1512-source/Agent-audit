@@ -49,6 +49,8 @@ const ReportSchema = {
       linksNotChecked: z.number(),
       scriptsScanned: z.number().optional(),
       scriptsNotScanned: z.number().optional(),
+      rendering: z.enum(["not-needed", "used", "unavailable"]).optional(),
+      renderingNote: z.string().optional(),
       likelyClientRendered: z.boolean(),
       complete: z.boolean(),
     })
@@ -87,7 +89,7 @@ function coverageLine(r: ReportSummary): string {
   if (!c) return "";
   if (c.complete) return "Coverage: complete. Every reachable page and internal link was checked, so fixing every issue below should give 100.";
   const parts = [
-    c.likelyClientRendered ? "only the start page was found (the site is probably built in the browser with JavaScript)" : "",
+    c.likelyClientRendered ? `only the start page was found (the site is probably built in the browser with JavaScript${c.renderingNote ? `; browser rendering wasn't possible: ${c.renderingNote}` : ""})` : "",
     c.notCrawled.length ? `${c.notCrawled.length} pages were found but not audited (page or time limit)` : "",
     c.linksNotChecked ? `${c.linksNotChecked} internal links were not checked` : "",
     c.scriptsNotScanned ? `${c.scriptsNotScanned} JavaScript files were not scanned for keys` : "",

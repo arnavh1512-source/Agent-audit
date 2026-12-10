@@ -2,7 +2,7 @@ import { z } from "zod";
 import { admitAudit, performAudit } from "@/lib/audit/perform";
 
 // An audit crawls up to 30 pages with a 60 s budget, plus link checks.
-export const maxDuration = 120;
+export const maxDuration = 300; // browser rendering (spec 22) can add up to ~90 s
 
 const MAX_BODY_BYTES = 8 * 1024;
 

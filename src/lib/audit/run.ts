@@ -3,7 +3,10 @@ import { runPageChecks } from "@/lib/checks/page";
 import { scriptSecretIssues, securityHeaderIssues, securityPageIssues } from "@/lib/checks/security";
 import { runSiteChecks } from "@/lib/checks/site";
 import type { Issue, PageData } from "@/lib/checks/types";
-import { crawl, CRAWL_DEFAULTS, type CrawlOptions, type CrawlResult } from "@/lib/crawler/crawl";
+import { crawl, CRAWL_DEFAULTS, extractLinks, type CrawledPage, type CrawlOptions, type CrawlResult } from "@/lib/crawler/crawl";
+import { normalizeUrl } from "@/lib/crawler/url";
+import { RENDER_DEFAULTS, RenderUnavailableError, type Renderer } from "@/lib/render/types";
+import { safeFetch, USER_AGENT } from "@/lib/security/safe-fetch";
 import type { Coverage } from "@/lib/report/build";
 import { collect, type CollectOptions } from "./collect";
 
@@ -22,12 +25,29 @@ export function sortIssues(issues: Issue[]): Issue[] {
   );
 }
 
-export async function runAudit(url: string, options: { crawl?: CrawlOptions; collect?: CollectOptions } = {}): Promise<AuditResult> {
-  const result = await crawl(url, options.crawl);
+export async function runAudit(url: string, options: { crawl?: CrawlOptions; collect?: CollectOptions; render?: Renderer } = {}): Promise<AuditResult> {
+  const htmlCrawl = await crawl(url, options.crawl);
+  // Spec 22: a site whose HTML links nowhere is probably built in the browser. If a renderer
+  // is available, audit what a visitor's browser shows instead; otherwise say so (fail safe).
+  let result = htmlCrawl;
+  let rendering: { state: "not-needed" | "used" | "unavailable"; note?: string } = { state: "not-needed" };
+  if (looksClientRendered(htmlCrawl)) {
+    if (!options.render) rendering = { state: "unavailable", note: "browser rendering isn't available on this server" };
+    else {
+      try {
+        options.crawl?.onProgress?.({ phase: "rendering" });
+        result = await renderedCrawl(htmlCrawl, options.render, options.crawl);
+        rendering = { state: "used" };
+      } catch (err) {
+        if (!(err instanceof RenderUnavailableError)) console.error("rendering failed", err);
+        rendering = { state: "unavailable", note: err instanceof RenderUnavailableError ? err.reason : "browser rendering failed" };
+      }
+    }
+  }
   // If the start page itself failed, there's nothing to audit. Don't produce
   // misleading "missing sitemap / robots" issues for a site we never reached.
   const maxPages = options.crawl?.maxPages ?? CRAWL_DEFAULTS.maxPages;
-  if (result.stoppedReason === "start_failed") return { crawl: result, issues: [], pagesAudited: 0, coverage: coverageOf(result, 0, 0, maxPages, 0, 0) };
+  if (result.stoppedReason === "start_failed") return { crawl: result, issues: [], pagesAudited: 0, coverage: coverageOf(result, 0, 0, maxPages, 0, 0, rendering) };
   const data = await collect(result, {
     fetcher: options.crawl?.fetcher,
     fetchOptions: options.crawl?.fetchOptions,
@@ -64,14 +84,57 @@ export async function runAudit(url: string, options: { crawl?: CrawlOptions; col
       https: data.https,
     }),
   );
-  return { crawl: result, issues: sortIssues(issues), pagesAudited: audited.length, coverage: coverageOf(result, audited.length, data.linksNotChecked, maxPages, data.scriptsScanned, data.scriptsNotScanned) };
+  return { crawl: result, issues: sortIssues(issues), pagesAudited: audited.length, coverage: coverageOf(result, audited.length, data.linksNotChecked, maxPages, data.scriptsScanned, data.scriptsNotScanned, rendering) };
 }
 
 /** What this audit could and couldn't see (spec 21). */
-function coverageOf(result: CrawlResult, pagesAudited: number, linksNotChecked: number, maxPages: number, scriptsScanned: number, scriptsNotScanned: number): Coverage {
-  const start = result.pages[0]?.finalUrl;
-  const linksFromStart = result.links.filter((l) => l.from === start).length;
-  const likelyClientRendered = result.stoppedReason === "complete" && pagesAudited === 1 && linksFromStart === 0;
+/** Only the start page was fetched and its HTML links nowhere on the site. */
+function looksClientRendered(result: CrawlResult): boolean {
+  const start = result.pages[0];
+  return result.stoppedReason === "complete" && result.pages.length === 1 && !!start?.html && result.links.every((l) => l.from !== start.finalUrl);
+}
+
+/** Renders the site in an isolated browser and turns the rendered pages into a crawl result. */
+async function renderedCrawl(htmlCrawl: CrawlResult, render: Renderer, crawlOpts?: CrawlOptions): Promise<CrawlResult> {
+  const start = htmlCrawl.pages[0];
+  let robotsTxt: string | null = null;
+  if (htmlCrawl.robots.status === "ok") {
+    const fetcher = crawlOpts?.fetcher ?? ((u: string) => safeFetch(u, crawlOpts?.fetchOptions));
+    robotsTxt = (await fetcher(htmlCrawl.robots.url).catch(() => null))?.body ?? null;
+  }
+  const out = await render({ ...RENDER_DEFAULTS, startUrl: start.finalUrl, robotsTxt, userAgent: USER_AGENT });
+  const siteHost = new URL(htmlCrawl.siteOrigin).hostname;
+  const pages: CrawledPage[] = out.pages.map((p, i) => ({
+    url: normalizeUrl(p.url),
+    finalUrl: normalizeUrl(p.finalUrl),
+    depth: i === 0 ? 0 : 1,
+    status: p.status,
+    redirects: [],
+    contentType: "text/html",
+    html: p.html,
+    // Response headers and cookies come from the real HTTP fetch of the start page.
+    xRobotsTag: i === 0 ? start.xRobotsTag : "",
+    headers: i === 0 ? start.headers : {},
+    setCookies: i === 0 ? start.setCookies : [],
+    error: null,
+    errorReason: null,
+    duplicateOf: null,
+  }));
+  if (pages.length === 0 || !pages[0].html) throw new RenderUnavailableError("the browser couldn't load the start page");
+  const links = pages.flatMap((p) => (p.html ? extractLinks(p.html, p.finalUrl, siteHost).map((to) => ({ from: p.finalUrl, to })) : []));
+  return { ...htmlCrawl, pages, links, notCrawled: out.notRendered.map(normalizeUrl), stoppedReason: out.notRendered.length ? "max_pages" : "complete" };
+}
+
+function coverageOf(
+  result: CrawlResult,
+  pagesAudited: number,
+  linksNotChecked: number,
+  maxPages: number,
+  scriptsScanned: number,
+  scriptsNotScanned: number,
+  rendering: { state: "not-needed" | "used" | "unavailable"; note?: string } = { state: "not-needed" },
+): Coverage {
+  const likelyClientRendered = rendering.state !== "used" && pagesAudited === 1 && looksClientRendered(result);
   return {
     pagesAudited,
     maxPages,
@@ -80,6 +143,8 @@ function coverageOf(result: CrawlResult, pagesAudited: number, linksNotChecked: 
     linksNotChecked,
     scriptsScanned,
     scriptsNotScanned,
+    rendering: rendering.state,
+    ...(rendering.note ? { renderingNote: rendering.note } : {}),
     likelyClientRendered,
     complete: result.stoppedReason === "complete" && result.notCrawled.length === 0 && linksNotChecked === 0 && scriptsNotScanned === 0 && !likelyClientRendered,
   };

@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # The browser-rendering tests (spec 22) run a real headless Chromium.
+      - run: npx playwright install --with-deps chromium
       - run: npm test
 
   e2e:

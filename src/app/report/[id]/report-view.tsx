@@ -26,6 +26,7 @@ const stoppedNote: Record<string, string> = {
 /** What this audit could and couldn't see (spec 21). Every URL listed is the audited site's own, shown as text. */
 function CoverageBox({ coverage: c }: { coverage: Coverage }) {
   const notes: string[] = [];
+  if (c.likelyClientRendered && c.renderingNote) notes.push(`Browser rendering wasn't possible: ${c.renderingNote}.`);
   if (c.likelyClientRendered)
     notes.push("Only the start page was found: its HTML links to no other page, so this site is probably built in the browser with JavaScript. Other pages weren't audited.");
   if (c.notCrawled.length > 0) notes.push(`${c.notCrawled.length} page${c.notCrawled.length === 1 ? " was" : "s were"} found but not audited (limit: ${c.maxPages} pages and 60 seconds per audit).`);
@@ -39,6 +40,7 @@ function CoverageBox({ coverage: c }: { coverage: Coverage }) {
         {c.complete
           ? `Everything we could reach: ${c.pagesAudited} page${c.pagesAudited === 1 ? "" : "s"}, with every internal link checked${c.scriptsScanned ? ` and ${c.scriptsScanned} JavaScript file${c.scriptsScanned === 1 ? "" : "s"} scanned for leaked keys` : ""}.`
           : `${c.pagesAudited} page${c.pagesAudited === 1 ? "" : "s"} audited. The score only covers these.`}
+        {c.rendering === "used" && " This site is built with JavaScript, so its pages were opened in an isolated browser and audited as a visitor sees them."}
       </p>
       {notes.length > 0 && (
         <ul className="mt-2 list-disc space-y-1 pl-5 text-warning">

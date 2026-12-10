@@ -2,7 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { createMcpServer } from "@/lib/mcp/server";
 
 // audit_site runs a full audit (up to 30 pages with a 60 s budget, plus link checks).
-export const maxDuration = 120;
+export const maxDuration = 300; // browser rendering (spec 22) can add up to ~90 s
 
 // Just above check_design's 100,000-character limit; every other MCP request is tiny.
 const MAX_BODY_BYTES = 128 * 1024;

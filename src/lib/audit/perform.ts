@@ -5,6 +5,7 @@ import type { ProgressEvent } from "@/lib/crawler/crawl";
 import { getStore, StorageNotConfiguredError } from "@/lib/db/store";
 import type { ReportStore } from "@/lib/db/types";
 import { buildReport } from "@/lib/report/build";
+import type { Renderer } from "@/lib/render/types";
 import { AUDITS_PER_WINDOW, clientIp, rateLimitKey, rateLimitSalt, SaltNotConfiguredError, WINDOW_SECONDS } from "@/lib/security/rate-limit";
 import { SafeFetchError, testOptionsFromEnv, validateUrl, type SafeFetchOptions } from "@/lib/security/safe-fetch";
 
@@ -63,6 +64,18 @@ function publicFailureReason(page: { error: string | null; errorReason: string |
   return "the site couldn't be reached";
 }
 
+/**
+ * Spec 22: on Vercel, sites built in the browser are rendered in an isolated Vercel Sandbox.
+ * AGENT_AUDIT_RENDERER=off disables it; =local uses a local browser (development only).
+ */
+async function chooseRenderer(): Promise<Renderer | undefined> {
+  const mode = process.env.AGENT_AUDIT_RENDERER;
+  if (mode === "off") return undefined;
+  if (mode === "local") return (await import("@/lib/render/local")).localRenderer;
+  if (process.env.VERCEL) return (await import("@/lib/render/sandbox")).sandboxRenderer;
+  return undefined;
+}
+
 /** Runs the audit and saves the report. Never throws: returns [status, body]. */
 export async function performAudit(
   url: URL,
@@ -71,7 +84,7 @@ export async function performAudit(
   onProgress?: (event: ProgressEvent) => void,
 ): Promise<[number, Record<string, unknown>]> {
   try {
-    const audit = await runAudit(url.href, { crawl: { fetchOptions, onProgress } });
+    const audit = await runAudit(url.href, { crawl: { fetchOptions, onProgress }, render: await chooseRenderer() });
     if (audit.crawl.stoppedReason === "start_failed") {
       return [422, { error: `Couldn't load ${url.href}: ${publicFailureReason(audit.crawl.pages[0])}.` }];
     }
