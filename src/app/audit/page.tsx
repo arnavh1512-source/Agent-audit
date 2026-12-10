@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMetadata({
 export default function AuditPage() {
   return (
     <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Audit a website</h1>
+      <h1 className="font-display text-4xl font-bold tracking-[-0.02em] sm:text-5xl">Audit a website</h1>
       <p className="mt-3 text-lg text-muted-foreground">
         Paste your site&apos;s address. You&apos;ll get a score, the problems grouped by severity, and a ready-to-paste prompt
         for Claude Code to fix each one.

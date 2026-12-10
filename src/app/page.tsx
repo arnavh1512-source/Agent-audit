@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuditForm } from "@/app/audit/audit-form";
+import { Specimen } from "@/components/specimen";
 import { jsonLdScript, pageMetadata, SITE_NAME, siteUrl } from "@/lib/site";
 
 const TITLE = "Agent Audit: find the mistakes AI agents leave on sites";
@@ -42,85 +44,108 @@ export default function Home() {
     <main id="main" className="flex-1">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
 
-      <section className="mx-auto w-full max-w-5xl px-6 pb-16 pt-20">
-        <h1 className="max-w-3xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-          Find the mistakes your AI coding agent left on your website.
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg text-muted-foreground">
-          Agents ship fast and miss the boring parts: duplicate titles, a forgotten noindex, canonicals that point in circles, links to pages that were
-          never built. Agent Audit crawls your site, finds them, and gives you a prompt that makes Claude Code fix each one.
-        </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link href="/audit" className="rounded-md bg-primary px-6 py-3 text-center text-base font-semibold text-primary-foreground hover:opacity-90">
-            Audit a website
-          </Link>
-          <Link href="/design-check" className="rounded-md border border-border bg-surface px-6 py-3 text-center text-base font-medium hover:bg-surface-muted">
-            Check your colours
-          </Link>
+      <section className="mx-auto grid w-full max-w-6xl gap-12 px-6 pb-20 pt-14 sm:pt-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)] lg:items-center lg:gap-12">
+        <div>
+          <h1 className="text-balance font-display text-5xl font-bold leading-[0.95] tracking-[-0.02em] sm:text-6xl lg:text-7xl">
+            <span className="block">Your agent shipped it.</span> <span className="block">Now check its work.</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
+            Coding agents build fast and skip the dull parts. Agent Audit crawls your site, finds what they missed, and writes a prompt that gets
+            Claude Code to fix each problem.
+          </p>
+          <div className="mt-8 max-w-xl">
+            <AuditForm />
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Hard-coding colours instead?{" "}
+            <Link href="/design-check" className="font-medium text-foreground underline decoration-highlight decoration-[3px] underline-offset-4">
+              Run the Design Check
+            </Link>
+          </p>
         </div>
+        <Specimen />
       </section>
 
       <section aria-labelledby="checks" className="border-t border-border bg-surface">
-        <div className="mx-auto w-full max-w-5xl px-6 py-16">
-          <h2 id="checks" className="text-2xl font-semibold tracking-tight">What it checks</h2>
-          <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <div>
+            <h2 id="checks" className="font-display text-3xl font-bold tracking-[-0.01em] sm:text-4xl">
+              What it looks for
+            </h2>
+            <p className="mt-4 max-w-sm text-muted-foreground">
+              The mistakes we kept finding in sites built with agents. Every one comes with a plain explanation and a fix prompt.
+            </p>
+          </div>
+          <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {CHECKS.map((group) => (
-              <div key={group.title}>
-                <h3 className="font-semibold">{group.title}</h3>
-                <ul className="mt-2 space-y-1 text-muted-foreground">
-                  {group.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
+              <div key={group.title} className="border-t border-border pt-4">
+                <dt className="font-semibold">{group.title}</dt>
+                <dd>
+                  <ul className="mt-2 space-y-1.5 text-muted-foreground">
+                    {group.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </section>
 
       <section aria-labelledby="how" className="border-t border-border">
-        <div className="mx-auto grid w-full max-w-5xl gap-10 px-6 py-16 lg:grid-cols-2">
-          <div>
-            <h2 id="how" className="text-2xl font-semibold tracking-tight">How it works</h2>
-            <ol className="mt-6 space-y-5">
-              <li>
-                <p className="font-semibold">1. Crawl, politely</p>
-                <p className="text-muted-foreground">Up to 30 pages of your site, three at a time, obeying robots.txt and identifying itself as AgentAuditBot.</p>
+        <div className="mx-auto w-full max-w-6xl px-6 py-20">
+          <h2 id="how" className="font-display text-3xl font-bold tracking-[-0.01em] sm:text-4xl">
+            From URL to fixed in three steps
+          </h2>
+          <ol className="mt-10 grid gap-10 md:grid-cols-3">
+            {[
+              ["Crawl, politely", "Up to 30 pages of your site, three at a time. It obeys robots.txt and introduces itself as AgentAuditBot."],
+              ["Check", "Each page, then the site as a whole: titles, canonicals, redirects, links, sitemap, sharing tags, alt text."],
+              ["Fix with one paste", "Every problem type gets a prompt naming the exact pages and values. Paste it into Claude Code. Share the report link with your team."],
+            ].map(([title, text], i) => (
+              <li key={title} className="grid grid-cols-[auto_1fr] gap-x-4">
+                <span aria-hidden="true" className="font-display text-5xl font-bold leading-none text-muted-foreground tabular-nums">
+                  {i + 1}
+                </span>
+                <div>
+                  <p className="font-semibold">{title}</p>
+                  <p className="mt-1 text-muted-foreground">{text}</p>
+                </div>
               </li>
-              <li>
-                <p className="font-semibold">2. Check</p>
-                <p className="text-muted-foreground">Every page, and the site as a whole, against the rules above. Each problem comes with a plain explanation of why it matters.</p>
-              </li>
-              <li>
-                <p className="font-semibold">3. Fix with one paste</p>
-                <p className="text-muted-foreground">Each problem type has a prompt naming the exact pages and values, ready for Claude Code. The report has its own link to share.</p>
-              </li>
-            </ol>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">An example fix prompt</p>
-            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-surface p-4 font-mono text-sm">{EXAMPLE_PROMPT}</pre>
-          </div>
+            ))}
+          </ol>
+          <figure className="mt-14 max-w-3xl">
+            <figcaption className="text-sm text-muted-foreground">What a fix prompt looks like</figcaption>
+            <pre tabIndex={0} aria-label="Example fix prompt" className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-surface p-5 font-mono text-sm leading-6">
+              {EXAMPLE_PROMPT}
+            </pre>
+          </figure>
         </div>
       </section>
 
       <section aria-labelledby="safe" className="border-t border-border bg-surface">
-        <div className="mx-auto grid w-full max-w-5xl gap-10 px-6 py-16 lg:grid-cols-2">
+        <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-20 lg:grid-cols-2">
           <div>
-            <h2 id="safe" className="text-2xl font-semibold tracking-tight">Built to be safe to point at the internet</h2>
-            <p className="mt-4 text-muted-foreground">
-              A tool that fetches any URL you type can be tricked into fetching private ones. Agent Audit only fetches public http(s) addresses on
-              standard ports, checks every DNS answer and every redirect, pins the address it checked, caps time and size, and limits each
-              visitor to five audits an hour.
+            <h2 id="safe" className="font-display text-3xl font-bold tracking-[-0.01em]">
+              Safe to point at the internet
+            </h2>
+            <p className="mt-4 max-w-prose text-muted-foreground">
+              A tool that fetches any address you type can be tricked into fetching private ones. Agent Audit only visits public http(s) addresses on
+              standard ports, checks every DNS answer and every redirect, connects to exactly the address it checked, caps time and size, and allows
+              five audits an hour per visitor.
             </p>
-            <a href="https://github.com/arnavh1512-source/ai-crawler-/blob/main/SECURITY.md" className="mt-4 inline-block font-medium text-primary underline underline-offset-4">
+            <a
+              href="https://github.com/arnavh1512-source/ai-crawler-/blob/main/SECURITY.md"
+              className="mt-4 inline-block font-medium underline decoration-highlight decoration-[3px] underline-offset-4"
+            >
               Read the security notes
             </a>
           </div>
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">Honest limits</h2>
-            <ul className="mt-4 list-disc space-y-1 pl-6 text-muted-foreground">
-              <li>It reads the HTML your server sends. Sites that build their pages in the browser with JavaScript will look mostly empty.</li>
+            <h2 className="font-display text-3xl font-bold tracking-[-0.01em]">What it can&apos;t do</h2>
+            <ul className="mt-4 max-w-prose list-disc space-y-1.5 pl-5 text-muted-foreground">
+              <li>It reads the HTML your server sends. Pages built in the browser with JavaScript will look mostly empty.</li>
               <li>At most 30 pages and 150 extra link checks per audit.</li>
               <li>Length limits and the score are guidelines, not Google rules.</li>
               <li>Structured data is checked for shape, not against every schema.org type.</li>
