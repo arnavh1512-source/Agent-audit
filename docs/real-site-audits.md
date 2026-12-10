@@ -26,6 +26,10 @@ Issues found (check id, and how many times):
 
 **Not audited: wilourin.com.** The domain doesn't resolve (`ENOTFOUND`): Vercel reports *"wilourin.com is not configured properly"*. The domain uses GoDaddy nameservers without the DNS records Vercel needs, and the project's `.vercel.app` address redirects to the broken domain. Fix: add the records shown by `vercel domains verify wilourin.com` at GoDaddy (or switch the nameservers to Vercel), then re-audit.
 
+## Browser rendering check (2026-12-10)
+
+After browser rendering shipped (PRs #33 and #34), Scram was audited again on production (report `Y0WWwRqoAWIC`). Its page was opened in the isolated browser, and the report says so. Still **1 page, 61/100**, with the same issues: opened in a real browser, Scram's start page has no links at all (it uses buttons: "Host a game", "Join with a code"), so 1 page is the whole site, not a limit of the audit. The two audits before the fix fell back to HTML-only: `lfYKlYVhxxT5` (first-time setup, expected) and `XIgpGXQaOhQ1` (the IPv6 CIDR bug, AI-MISTAKES #35).
+
 ## After fixes
 
 [PLACEHOLDER: re-audit each site after applying the fix prompts, with the date and commit.]
