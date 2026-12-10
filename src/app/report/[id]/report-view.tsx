@@ -38,9 +38,9 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
 
   return (
     <>
-      <section aria-labelledby="summary-heading" className="rounded-lg border border-border bg-surface p-6">
-        <h1 id="summary-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Audit report for <span className="break-all font-mono">{host}</span>
+      <section aria-labelledby="summary-heading" className="rounded-lg border border-border bg-surface p-6 shadow-paper sm:p-8">
+        <h1 id="summary-heading" className="font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+          Audit report for <span className="break-all">{host}</span>
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {stored.pagesAudited} page{stored.pagesAudited === 1 ? "" : "s"} audited on{" "}
@@ -49,11 +49,11 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
         </p>
         <div className="mt-6 flex flex-wrap items-end gap-8">
           <p className="flex items-baseline gap-2">
-            <span className={`text-6xl font-bold tabular-nums ${b.className}`} data-testid="score">
+            <span className={`font-display text-7xl font-bold leading-none tabular-nums sm:text-8xl ${b.className}`} data-testid="score">
               {report.score}
             </span>
             <span className="text-lg text-muted-foreground">/ 100</span>
-            <span className={`ml-2 text-lg font-semibold ${b.className}`}>{b.label}</span>
+            <span className="mark ml-3 px-1.5 text-lg font-semibold">{b.label}</span>
           </p>
           <dl className="flex gap-6 text-sm">
             {(["critical", "warning", "info"] as const).map((s) => (
@@ -89,15 +89,15 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
 
       {report.groups.map((group) => (
         <section key={group.severity} aria-labelledby={`h-${group.severity}`} className="mt-10">
-          <h2 id={`h-${group.severity}`} className="flex items-center gap-3 text-xl font-semibold">
+          <h2 id={`h-${group.severity}`} className="flex items-center gap-3 font-display text-2xl font-bold">
             <span className={`rounded px-2 py-0.5 text-sm ${severityStyles[group.severity]}`}>{SEVERITY_LABEL[group.severity]}</span>
             {group.entries.length} type{group.entries.length === 1 ? "" : "s"} of problem
           </h2>
-          <ul className="mt-4 flex flex-col gap-3">
+          <ul className="mt-4 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             {group.entries.map((entry) => (
-              <li key={entry.id} className="rounded-lg border border-border bg-surface">
+              <li key={entry.id}>
                 <details>
-                  <summary className="cursor-pointer list-none p-4">
+                  <summary className="cursor-pointer list-none p-4 hover:bg-surface-muted sm:px-6">
                     <span className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-semibold">{entry.title}</span>
                       <span className="text-sm text-muted-foreground">
@@ -106,7 +106,7 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
                     </span>
                     <span className="mt-1 block text-sm text-muted-foreground">{entry.explanation}</span>
                   </summary>
-                  <div className="border-t border-border p-4">
+                  <div className="border-t border-border bg-background p-4 sm:px-6">
                     <h3 className="text-sm font-semibold">Where</h3>
                     {/* Scraped values are rendered as plain text (React escapes them). Never as HTML. */}
                     <ul className="mt-2 flex flex-col gap-2 text-sm">
@@ -141,7 +141,7 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
 
 export function ReportSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading report" className="rounded-lg border border-border bg-surface p-6">
+    <div role="status" aria-busy="true" aria-label="Loading report" className="rounded-lg border border-border bg-surface p-6">
       <div className="h-8 w-2/3 rounded bg-surface-muted" />
       <div className="mt-6 h-16 w-40 rounded bg-surface-muted" />
     </div>

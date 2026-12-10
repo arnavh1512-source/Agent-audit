@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ReportPage({ params }: PageProps<"/report/[id]">) {
   return (
-    <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+    <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
       <Suspense fallback={<ReportSkeleton />}>
         <ReportView params={params} />
       </Suspense>

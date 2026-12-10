@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 export default function DesignCheckPage() {
   return (
     <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-6 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Design Check</h1>
+      <h1 className="font-display text-4xl font-bold tracking-[-0.02em] sm:text-5xl">Design Check</h1>
       <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
         AI agents hard-code colours: a hex value here, a <code className="font-mono">{EXAMPLE_CLASS}</code> there. Paste your CSS, Tailwind
         classes or JSX to find every raw colour, with the semantic token to use instead.
