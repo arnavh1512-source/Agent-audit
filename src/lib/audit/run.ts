@@ -3,13 +3,15 @@ import { runPageChecks } from "@/lib/checks/page";
 import { securityHeaderIssues, securityPageIssues } from "@/lib/checks/security";
 import { runSiteChecks } from "@/lib/checks/site";
 import type { Issue, PageData } from "@/lib/checks/types";
-import { crawl, type CrawlOptions, type CrawlResult } from "@/lib/crawler/crawl";
+import { crawl, CRAWL_DEFAULTS, type CrawlOptions, type CrawlResult } from "@/lib/crawler/crawl";
+import type { Coverage } from "@/lib/report/build";
 import { collect, type CollectOptions } from "./collect";
 
 export type AuditResult = {
   crawl: CrawlResult;
   issues: Issue[];
   pagesAudited: number;
+  coverage: Coverage;
 };
 
 const ORDER = { critical: 0, warning: 1, info: 2 } as const;
@@ -24,7 +26,8 @@ export async function runAudit(url: string, options: { crawl?: CrawlOptions; col
   const result = await crawl(url, options.crawl);
   // If the start page itself failed, there's nothing to audit. Don't produce
   // misleading "missing sitemap / robots" issues for a site we never reached.
-  if (result.stoppedReason === "start_failed") return { crawl: result, issues: [], pagesAudited: 0 };
+  const maxPages = options.crawl?.maxPages ?? CRAWL_DEFAULTS.maxPages;
+  if (result.stoppedReason === "start_failed") return { crawl: result, issues: [], pagesAudited: 0, coverage: coverageOf(result, 0, 0, maxPages) };
   const data = await collect(result, {
     fetcher: options.crawl?.fetcher,
     fetchOptions: options.crawl?.fetchOptions,
@@ -60,5 +63,21 @@ export async function runAudit(url: string, options: { crawl?: CrawlOptions; col
       https: data.https,
     }),
   );
-  return { crawl: result, issues: sortIssues(issues), pagesAudited: audited.length };
+  return { crawl: result, issues: sortIssues(issues), pagesAudited: audited.length, coverage: coverageOf(result, audited.length, data.linksNotChecked, maxPages) };
+}
+
+/** What this audit could and couldn't see (spec 21). */
+function coverageOf(result: CrawlResult, pagesAudited: number, linksNotChecked: number, maxPages: number): Coverage {
+  const start = result.pages[0]?.finalUrl;
+  const linksFromStart = result.links.filter((l) => l.from === start).length;
+  const likelyClientRendered = result.stoppedReason === "complete" && pagesAudited === 1 && linksFromStart === 0;
+  return {
+    pagesAudited,
+    maxPages,
+    notCrawled: result.notCrawled,
+    skippedByRobots: result.skipped.map((s) => s.url),
+    linksNotChecked,
+    likelyClientRendered,
+    complete: result.stoppedReason === "complete" && result.notCrawled.length === 0 && linksNotChecked === 0 && !likelyClientRendered,
+  };
 }

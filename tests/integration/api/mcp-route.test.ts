@@ -97,6 +97,9 @@ describe("MCP server (spec 16)", () => {
     const client = await connect();
     const result = await call(client, "audit_site", { url: `${clean.origin()}/` });
     expect(ids(result)).toEqual(["https-missing"]);
+    // Spec 21: the agent is told the audit saw everything, so fixing these should give 100.
+    expect((result.structuredContent!.coverage as { complete: boolean }).complete).toBe(true);
+    expect(text(result)).toContain("Coverage: complete.");
     await client.close();
   }, 60_000);
 

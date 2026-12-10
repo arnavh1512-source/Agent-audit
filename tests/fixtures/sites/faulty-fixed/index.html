@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Spec 21 (T1): the "faulty" site fixed by following each fix prompt literally. See tests/integration/audit/run.test.ts. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faulty Fixture Site | Planted Site-Level Faults</title>
+  <meta name="description" content="Fixture page faulty home: gentle family dentistry with clear prices, evening appointments and a calm clinic, written to be exactly the right length.">
+  <link rel="canonical" href="http://site.test:{{PORT}}/">
+  <meta property="og:title" content="Faulty Fixture Site | Planted Site-Level Faults">
+  <meta property="og:description" content="Fixture page faulty home: gentle family dentistry with clear prices, evening appointments and a calm clinic, written to be exactly the right length.">
+  <meta property="og:image" content="http://site.test:{{PORT}}/og.png">
+  <meta property="og:url" content="http://site.test:{{PORT}}/">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dentist","name":"Fixture Dental"}</script>
+</head>
+<body>
+  <h1>Faulty fixture</h1>
+  <img src="/photo.jpg" alt="A dentist smiling at a patient in a bright treatment room">
+  <nav><a href="/a">A</a> <a href="/b">B</a> <a href="/loop-a">Loop A</a> <a href="/canon-broken">Canonical to a 404</a> <a href="/a">Old link, now straight to A</a> <a href="/b">Was a temporary redirect, now straight to B</a> <a href="/spin">Redirect loop</a></nav>
+</body>
+</html>

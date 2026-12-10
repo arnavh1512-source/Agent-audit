@@ -12,15 +12,32 @@ export type ReportEntry = {
   fixPrompt: string | null;
 };
 
+/** What one audit could and couldn't see (spec 21), so a score is never misleading. */
+export type Coverage = {
+  pagesAudited: number;
+  maxPages: number;
+  /** Same-site pages found but not audited because of the page or time limit. */
+  notCrawled: string[];
+  /** Pages the site's robots.txt asks crawlers not to visit. */
+  skippedByRobots: string[];
+  linksNotChecked: number;
+  /** Only the start page was found and its HTML links nowhere on the site: probably built in the browser. */
+  likelyClientRendered: boolean;
+  /** True when nothing reachable was left out by a limit. */
+  complete: boolean;
+};
+
 export type Report = {
   score: number;
   counts: Record<Severity, number>;
   groups: { severity: Severity; entries: ReportEntry[] }[];
+  /** Missing on reports saved before spec 21. */
+  coverage?: Coverage;
 };
 
 const SEVERITIES: Severity[] = ["critical", "warning", "info"];
 
-export function buildReport(issues: Issue[], siteUrl: string): Report {
+export function buildReport(issues: Issue[], siteUrl: string, coverage?: Coverage): Report {
   const byId = new Map<string, Issue[]>();
   for (const i of issues) byId.set(i.id, [...(byId.get(i.id) ?? []), i]);
 
@@ -38,5 +55,6 @@ export function buildReport(issues: Issue[], siteUrl: string): Report {
     score: score(issues),
     counts,
     groups: SEVERITIES.map((severity) => ({ severity, entries: entries.filter((e) => e.severity === severity) })).filter((g) => g.entries.length > 0),
+    ...(coverage ? { coverage } : {}),
   };
 }

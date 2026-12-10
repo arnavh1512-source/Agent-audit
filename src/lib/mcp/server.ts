@@ -40,9 +40,21 @@ const ReportSchema = {
   pagesAudited: z.number(),
   counts: z.object({ critical: z.number(), warning: z.number(), info: z.number() }),
   issues: z.array(IssueSchema),
+  coverage: z
+    .object({
+      pagesAudited: z.number(),
+      maxPages: z.number(),
+      notCrawled: z.array(z.string()),
+      skippedByRobots: z.array(z.string()),
+      linksNotChecked: z.number(),
+      likelyClientRendered: z.boolean(),
+      complete: z.boolean(),
+    })
+    .optional()
+    .describe("What this audit could see (missing on reports saved before Dec 2026). If complete is false, some pages or links were not checked."),
 };
 
-type ReportSummary = { [K in keyof typeof ReportSchema]: z.infer<(typeof ReportSchema)[K]> };
+type ReportSummary = z.infer<z.ZodObject<typeof ReportSchema>>;
 
 function summarise(saved: StoredReport): ReportSummary {
   return {
@@ -63,7 +75,21 @@ function summarise(saved: StoredReport): ReportSummary {
         fixPrompt: e.fixPrompt,
       })),
     ),
+    ...(saved.report.coverage ? { coverage: saved.report.coverage } : {}),
   };
+}
+
+/** One line about coverage, in our own words (counts only; URLs stay in structuredContent). */
+function coverageLine(r: ReportSummary): string {
+  const c = r.coverage;
+  if (!c) return "";
+  if (c.complete) return "Coverage: complete. Every reachable page and internal link was checked, so fixing every issue below should give 100.";
+  const parts = [
+    c.likelyClientRendered ? "only the start page was found (the site is probably built in the browser with JavaScript)" : "",
+    c.notCrawled.length ? `${c.notCrawled.length} pages were found but not audited (page or time limit)` : "",
+    c.linksNotChecked ? `${c.linksNotChecked} internal links were not checked` : "",
+  ].filter(Boolean);
+  return `Coverage: partial. ${parts.join("; ")}. The score only covers the audited pages.`;
 }
 
 /** Readable text for the agent: our own wording outside the data block, everything from the report inside it. */
@@ -83,6 +109,7 @@ function reportText(r: ReportSummary): string {
     `Agent Audit: ${r.score}/100 (${r.band}), ${r.pagesAudited} pages audited.`,
     `Issues: ${r.counts.critical} critical, ${r.counts.warning} warnings, ${r.counts.info} info.`,
     `Full report: ${r.reportUrl}`,
+    ...(coverageLine(r) ? [coverageLine(r)] : []),
     "",
     WARNING,
     `<${DATA_TAG}>`,

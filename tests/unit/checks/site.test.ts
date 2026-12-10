@@ -41,12 +41,25 @@ describe("site checks", () => {
     expect(ids(site())).toEqual([]);
   });
 
-  // Proves: duplicates are case-insensitive and grouped (one issue per group, not per page).
-  it("groups duplicate titles case-insensitively", () => {
+  // Proves: duplicates are case-insensitive, and EVERY page sharing the title gets its own
+  // issue naming all the others (spec 21: no cut-off lists, so one audit lists every page to fix).
+  it("reports every page with a duplicate title, case-insensitively", () => {
     const pages = [page("/a", { title: "Same" }), page("/b", { title: "SAME" }), page("/c", { title: "same" }), page("/d")];
     const issues = runSiteChecks(site({ pages })).filter((i) => i.id === "title-duplicate");
-    expect(issues).toHaveLength(1);
-    expect(issues[0].detail).toBe(`3 pages share the title "Same": ${O}/a, ${O}/b, ${O}/c`);
+    expect(issues.map((i) => [i.url, i.detail])).toEqual([
+      [`${O}/a`, `This page's title "Same" is also used by 2 other pages: ${O}/b, ${O}/c`],
+      [`${O}/b`, `This page's title "SAME" is also used by 2 other pages: ${O}/a, ${O}/c`],
+      [`${O}/c`, `This page's title "same" is also used by 2 other pages: ${O}/a, ${O}/b`],
+    ]);
+  });
+
+  // Proves (spec 21, T3): no cut-off at any size. 25 pages sharing a title give 25 issues,
+  // and each lists all 24 others.
+  it("lists all 25 pages sharing a title", () => {
+    const pages = Array.from({ length: 25 }, (_, i) => page(`/p${i}`, { title: "Shared" }));
+    const issues = runSiteChecks(site({ pages })).filter((i) => i.id === "title-duplicate");
+    expect(issues.map((i) => i.url)).toEqual(pages.map((p) => p.url));
+    for (const i of issues) for (const p of pages) if (p.url !== i.url) expect(i.detail).toContain(p.url);
   });
 
   // Proves: a self-referencing canonical is not a loop; a 3-page cycle is reported once.
@@ -81,6 +94,15 @@ describe("site checks", () => {
     expect(issues[0]).toMatchObject({ id: "broken-link", detail: `${O}/gone returns 404. Linked from ${O}/, ${O}/p.` });
     const blocked = ok(`${O}/internal`, { status: null, error: "blocked" });
     expect(ids(site({ linkStatus: new Map([[`${O}/internal`, blocked]]) }))).toEqual([]);
+  });
+
+  // Proves (spec 21): EVERY page linking to a broken URL is named (it used to stop at 3),
+  // so fixing the listed pages removes the broken link everywhere in one go.
+  it("names every page that links to a broken URL", () => {
+    const from = Array.from({ length: 7 }, (_, i) => `${O}/src${i}`);
+    const links = from.map((f) => ({ from: f, to: `${O}/gone` }));
+    const [issue] = runSiteChecks(site({ links, linkStatus: new Map([[`${O}/gone`, ok(`${O}/gone`, { status: 404 })]]) }));
+    expect(issue.detail).toBe(`${O}/gone returns 404. Linked from ${from.join(", ")}.`);
   });
 
   // Proves: the HTTPS rules distinguish "no HTTPS" from "HTTP doesn't redirect", and
