@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import { AuditForm } from "./audit-form";
+
+export const metadata: Metadata = {
+  title: "Audit a website | Agent Audit",
+  description: "Crawl up to 30 pages of your site and get a report of the SEO and HTML mistakes AI coding agents commonly make, with a fix prompt for each.",
+  alternates: { canonical: "/audit" },
+};
+
+export default function AuditPage() {
+  return (
+    <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Audit a website</h1>
+      <p className="mt-3 text-lg text-muted-foreground">
+        Paste your site&apos;s address. You&apos;ll get a score, the problems grouped by severity, and a ready-to-paste prompt
+        for Claude Code to fix each one.
+      </p>
+      <div className="mt-8 rounded-lg border border-border bg-surface p-6">
+        <AuditForm />
+      </div>
+    </main>
+  );
+}
