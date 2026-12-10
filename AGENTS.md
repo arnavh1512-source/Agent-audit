@@ -10,7 +10,7 @@ A Next.js app that crawls a user-supplied website (safely) and reports mistakes 
 2. **One branch and one PR per feature.** Branch names: `feat/…`, `chore/…`, `docs/…`. Small commits with clear messages.
 3. **Self-review before opening a PR.** Edge cases, security, error states, accessibility. Write the findings in the PR's "Self-review" section, including the ones you fixed.
 4. **The PR description has 5 parts:** What changed · Why · How tested · Risks · Self-review (use .github/pull_request_template.md).
-5. **CI must be green.** A human (Arnav) reviews and merges. Never merge your own PR.
+5. **CI must be green.** Arnav reviews every PR. An agent merges only when Arnav explicitly asks it to merge that PR. Never merge on your own judgement.
 
 ## Agent skills workflow
 These Claude Code skills are installed from Arnav's starred repos (see PLAN.md §10; reinstall with `scripts/setup-agent-skills.sh`). Use them at these steps:
