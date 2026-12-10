@@ -1,0 +1,23 @@
+# Dogfood (spec 18): audit our own live site with our own GitHub Action after each
+# successful production deployment, and on demand.
+name: Agent Audit (production)
+
+on:
+  workflow_dispatch:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit https://ai-crawler-seven.vercel.app
+        uses: ./
+        with:
+          url: https://ai-crawler-seven.vercel.app
+          fail-on: warning

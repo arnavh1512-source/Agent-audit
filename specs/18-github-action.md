@@ -11,7 +11,7 @@ Run Agent Audit **automatically on every pull request** (or after every deploy) 
 ```
 
 ## Assumptions
-1. **A composite action in this repo** (`action.yml` at the root, script in `action/`), using Node that GitHub runners already have. No new dependencies.
+1. **A JavaScript action in this repo** (`action.yml` at the root, `runs.using: node24`, script `action/run.mjs`), using the Node runtime GitHub provides. No new dependencies. (Built as a JavaScript action instead of a composite one: inputs arrive as `INPUT_*` variables without extra wiring.)
 2. **It calls the live MCP endpoint** (`POST /api/mcp`, tool `audit_site`, JSON-RPC over plain `fetch`). It reuses the pipeline, SSRF guard and limits from spec 16. I checked on 2026-12-10 that the endpoint accepts non-browser requests in production.
 3. **Rate limit:** the same 5 audits per hour per IP. GitHub's runners share IPs, so a busy period can hit the limit. The action reports that clearly, and it fails only if `fail-on-error: true` (default `false`: a rate limit or outage is a warning, not a red build).
 4. **Vercel preview deployments are login-protected by default,** so V1 documents auditing production or a public preview URL. Bypass headers aren't supported.
