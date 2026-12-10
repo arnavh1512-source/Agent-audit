@@ -136,7 +136,8 @@ function dnsError(hostname: string, why: string): NodeJS.ErrnoException {
   return err;
 }
 
-const READABLE = /^(text\/html|application\/xhtml\+xml|text\/plain|text\/xml|application\/xml|application\/[\w.+-]+\+xml)\b/i;
+// JavaScript is readable so the site's own scripts can be scanned for leaked keys (spec 23).
+const READABLE = /^(text\/html|application\/xhtml\+xml|text\/plain|text\/xml|application\/xml|application\/[\w.+-]+\+xml|text\/javascript|application\/(x-)?javascript|application\/ecmascript)\b/i;
 
 function headerValue(v: string | string[] | undefined): string {
   return Array.isArray(v) ? v[0] ?? "" : v ?? "";

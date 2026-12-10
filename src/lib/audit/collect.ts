@@ -2,6 +2,7 @@ import * as cheerio from "cheerio";
 import type { CrawlResult, CrawledPage, ProgressEvent } from "@/lib/crawler/crawl";
 import type { Fetcher } from "@/lib/crawler/robots";
 import { isSameSite, normalizeUrl } from "@/lib/crawler/url";
+import { findSecrets, type SecretMatch } from "@/lib/checks/security";
 import { safeFetch, SafeFetchError, type RedirectHop, type SafeFetchOptions } from "@/lib/security/safe-fetch";
 
 /** What we know about a URL after fetching it (or reading it from the crawl). */
@@ -22,6 +23,10 @@ export type CollectedData = {
   linksNotChecked: number;
   sitemap: SitemapInfo;
   https: HttpsInfo;
+  /** Secrets found in the site's own script files (spec 23): masked, never raw. */
+  scriptSecrets: (SecretMatch & { script: string })[];
+  scriptsScanned: number;
+  scriptsNotScanned: number;
 };
 
 export type CollectOptions = {
@@ -32,10 +37,11 @@ export type CollectOptions = {
   maxLinkChecks?: number;
   concurrency?: number;
   checkHttps?: boolean;
+  maxScripts?: number;
   onProgress?: (event: ProgressEvent) => void;
 };
 
-export const COLLECT_DEFAULTS = { maxLinkChecks: 150, concurrency: 3, checkHttps: true } as const;
+export const COLLECT_DEFAULTS = { maxLinkChecks: 150, concurrency: 3, checkHttps: true, maxScripts: 20 } as const;
 
 function fromPage(p: CrawledPage): UrlStatus {
   return { url: p.url, status: p.status, redirects: p.redirects, finalUrl: p.finalUrl, error: p.error };
@@ -175,9 +181,41 @@ export async function collect(crawl: CrawlResult, options: CollectOptions = {}):
     if (s) canonicalStatus.set(u, s);
   }
 
+  // Spec 23: the site's OWN script files (same site, allowed by robots.txt), scanned for
+  // leaked keys. Off-site scripts are never fetched (no requests to third parties).
+  const scripts = [
+    ...new Set(
+      crawl.pages.flatMap((p) => {
+        if (!p.html) return [];
+        const $ = cheerio.load(p.html);
+        return $("script[src]").map((_, el) => {
+          try {
+            return normalizeUrl(new URL($(el).attr("src") ?? "", p.finalUrl).href);
+          } catch {
+            return null;
+          }
+        }).get().filter(Boolean) as string[];
+      }),
+    ),
+  ].filter((u) => isSameSite(u, siteHost) && crawl.isAllowed(u));
+  const scriptsToScan = scripts.slice(0, opts.maxScripts);
+  const scriptSecrets: CollectedData["scriptSecrets"] = [];
+  await pool(scriptsToScan, opts.concurrency, async (u) => {
+    try {
+      const res = await fetcher(u);
+      if (res.status >= 200 && res.status < 300) for (const s of findSecrets(res.body)) scriptSecrets.push({ ...s, script: u });
+    } catch (err) {
+      if (!(err instanceof SafeFetchError)) throw err;
+    }
+  });
+  scriptSecrets.sort((a, b) => a.script.localeCompare(b.script) || a.kind.localeCompare(b.kind));
+
   return {
     linkStatus,
     canonicalStatus,
+    scriptSecrets,
+    scriptsScanned: scriptsToScan.length,
+    scriptsNotScanned: scripts.length - scriptsToScan.length,
     linksNotChecked: toCheck.length - budgeted.length,
     sitemap: await loadSitemap(crawl, fetcher),
     https: opts.checkHttps ? await checkHttps(crawl, fetcher) : { checked: false, finalProtocol: new URL(crawl.siteOrigin).protocol, httpRedirectsToHttps: null },
