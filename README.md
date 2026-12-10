@@ -20,7 +20,7 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 | Site files | missing sitemap (index followed one level), missing/erroring robots.txt, HTTPS missing or HTTP not redirecting |
 | Sharing and structured data | Open Graph image/title/description/url, og:url vs canonical, JSON-LD missing/invalid/incomplete |
 | Accessibility and mobile basics | images without `alt`, filename-style alt text, missing `<html lang>`, missing mobile viewport tag, meta refresh |
-| Security ([spec 17](specs/17-security-checks.md)) | API keys and tokens visible in the page (shown masked), password forms over HTTP, mixed content, missing CSP / HSTS / framing protection / nosniff, cookies without `Secure`, server versions in headers. Passive only: no probing, no attacks |
+| Security ([spec 17](specs/17-security-checks.md), [spec 23](specs/23-js-secret-scan.md)) | API keys and tokens visible in the page or in the site's own JavaScript files (up to 20 per audit; shown masked), password forms over HTTP, mixed content, missing CSP / HSTS / framing protection / nosniff, cookies without `Secure`, server versions in headers. Passive only: no probing, no attacks |
 
 ## How it works
 

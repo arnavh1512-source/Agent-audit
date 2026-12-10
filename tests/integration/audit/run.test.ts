@@ -25,7 +25,7 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
     expect(res.issues).toEqual([]);
     expect(res.pagesAudited).toBe(3);
     // Spec 21: nothing was left out, so a 100 here really means the whole site.
-    expect(res.coverage).toEqual({ pagesAudited: 3, maxPages: 30, notCrawled: [], skippedByRobots: [], linksNotChecked: 0, likelyClientRendered: false, complete: true });
+    expect(res.coverage).toEqual({ pagesAudited: 3, maxPages: 30, notCrawled: [], skippedByRobots: [], linksNotChecked: 0, scriptsScanned: 0, scriptsNotScanned: 0, likelyClientRendered: false, complete: true });
   });
 
   // Proves (spec 21, T4): when the page limit stops the crawl, the pages that were found
@@ -173,5 +173,43 @@ describe("no request relay to third parties", () => {
     expect(hosts).not.toContain("victim.test");
     expect(new Set(hosts)).toEqual(new Set(["site.test"]));
     expect(res.issues.filter((i) => i.id === "canonical-points-elsewhere").map((i) => i.severity)).toEqual(["warning", "warning"]);
+  });
+});
+
+describe("JavaScript file scanning (spec 23)", () => {
+  // Proves (T1, T2, T3): a key hidden in the site's own JavaScript file is found and
+  // masked; the full key appears nowhere; an off-site script is never requested (no relay
+  // to third parties); and a script disallowed by robots.txt is not fetched.
+  it("finds a key in a same-site script, masked, without touching other hosts", async () => {
+    server = await startFixtureServer("leaky");
+    const o = server.origin();
+    const fetched: string[] = [];
+    const watch = (u: string) => {
+      fetched.push(u);
+      return safeFetch(u, TEST_FETCH_OPTIONS);
+    };
+    const res = await runAudit(`${o}/`, { crawl: { fetcher: watch, delayMs: 0 }, collect: { checkHttps: false, fetcher: watch } });
+    const key = ["AKIA", "IOSFODNN7EXAMPLE"].join("");
+    expect(res.issues.filter((i) => i.id === "secret-exposed").map((i) => [i.url, i.detail])).toEqual([
+      [`${o}/app.js`, `An AWS access key id is visible in the JavaScript file ${o}/app.js: AKIA…MPLE`],
+    ]);
+    expect(JSON.stringify(res)).not.toContain(key);
+    expect(fetched.filter((u) => u.includes("external.test"))).toEqual([]);
+    expect(fetched.filter((u) => u.includes("/private/"))).toEqual([]);
+    expect(res.coverage).toMatchObject({ scriptsScanned: 1, scriptsNotScanned: 0 });
+  });
+
+  // Proves (T4): the 20-script limit holds, and the scripts left out are counted in the
+  // coverage (incomplete), never silently skipped.
+  it("scans at most 20 scripts and reports the rest", async () => {
+    server = await startFixtureServer("many-scripts");
+    const fetched: string[] = [];
+    const watch = (u: string) => {
+      fetched.push(u);
+      return safeFetch(u, TEST_FETCH_OPTIONS);
+    };
+    const res = await runAudit(`${server.origin()}/`, { crawl: { fetcher: watch, delayMs: 0 }, collect: { checkHttps: false, fetcher: watch } });
+    expect(fetched.filter((u) => u.endsWith(".js"))).toHaveLength(20);
+    expect(res.coverage).toMatchObject({ scriptsScanned: 20, scriptsNotScanned: 5, complete: false });
   });
 });

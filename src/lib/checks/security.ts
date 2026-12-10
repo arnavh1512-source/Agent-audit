@@ -67,6 +67,16 @@ export function securityPageIssues(page: PageData): Issue[] {
   return issues;
 }
 
+/** Secrets found in the site's own JavaScript files (spec 23), already masked. */
+export function scriptSecretIssues(found: (SecretMatch & { script: string })[]): Issue[] {
+  return found.map((s) => ({
+    id: "secret-exposed",
+    severity: "critical" as const,
+    url: s.script,
+    detail: `${article(s.kind)} ${s.kind} is visible in the JavaScript file ${s.script}: ${s.masked}`,
+  }));
+}
+
 export type HeaderInput = { url: string; headers: Record<string, string>; setCookies: string[] };
 
 const VERSION = /\d+\.\d+/;

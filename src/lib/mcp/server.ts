@@ -47,6 +47,8 @@ const ReportSchema = {
       notCrawled: z.array(z.string()),
       skippedByRobots: z.array(z.string()),
       linksNotChecked: z.number(),
+      scriptsScanned: z.number().optional(),
+      scriptsNotScanned: z.number().optional(),
       likelyClientRendered: z.boolean(),
       complete: z.boolean(),
     })
@@ -88,6 +90,7 @@ function coverageLine(r: ReportSummary): string {
     c.likelyClientRendered ? "only the start page was found (the site is probably built in the browser with JavaScript)" : "",
     c.notCrawled.length ? `${c.notCrawled.length} pages were found but not audited (page or time limit)` : "",
     c.linksNotChecked ? `${c.linksNotChecked} internal links were not checked` : "",
+    c.scriptsNotScanned ? `${c.scriptsNotScanned} JavaScript files were not scanned for keys` : "",
   ].filter(Boolean);
   return `Coverage: partial. ${parts.join("; ")}. The score only covers the audited pages.`;
 }
