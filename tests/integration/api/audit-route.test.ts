@@ -105,3 +105,37 @@ describe("information disclosure and size limits", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("streaming progress", () => {
+  const streamPost = (body: unknown, ip: string) =>
+    POST(new Request("http://localhost/api/audit", { method: "POST", headers: { "content-type": "application/json", accept: "application/x-ndjson", "x-real-ip": ip }, body: JSON.stringify(body) }));
+
+  // Proves: with the NDJSON Accept header the route streams real progress (crawl, then
+  // checks, then saving) and ends with the id of a report that loads.
+  it("streams progress then the report id", async () => {
+    const res = await streamPost({ url: `${server.origin()}/` }, "198.51.100.60");
+    expect(res.headers.get("content-type")).toContain("application/x-ndjson");
+    const lines = (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
+    const phases = lines.filter((l) => l.type === "progress").map((l) => l.phase);
+    expect(phases.filter((p) => p === "crawl")).toHaveLength(3);
+    expect(phases.slice(-2)).toEqual(["checks", "saving"]);
+    const done = lines.at(-1);
+    expect(done.type).toBe("done");
+    expect((await store.getReport(done.id))?.pagesAudited).toBe(3);
+  }, 30_000);
+
+  // Proves: errors that happen before the audit starts keep their normal status and
+  // JSON body even when streaming was requested (no half-open stream).
+  it("bad input still gets a plain 400", async () => {
+    const res = await streamPost({ url: "http://10.0.0.1/" }, "198.51.100.61");
+    expect(res.status).toBe(400);
+    expect(res.headers.get("content-type")).toContain("application/json");
+  });
+
+  // Proves: an audit that fails mid-way reports the error inside the stream.
+  it("streams a start failure as an error line", async () => {
+    const res = await streamPost({ url: "http://nothing-here.test:1/" }, "198.51.100.62");
+    const last = JSON.parse((await res.text()).trim().split("\n").at(-1)!);
+    expect(last).toMatchObject({ type: "error", status: 422 });
+  });
+});

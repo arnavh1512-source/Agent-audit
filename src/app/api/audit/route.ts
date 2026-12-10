@@ -2,9 +2,11 @@ import { z } from "zod";
 import { newReportId, withScheme } from "@/lib/audit/input";
 import { runAudit } from "@/lib/audit/run";
 import { getStore, StorageNotConfiguredError } from "@/lib/db/store";
+import type { ReportStore } from "@/lib/db/types";
+import type { ProgressEvent } from "@/lib/crawler/crawl";
 import { buildReport } from "@/lib/report/build";
 import { AUDITS_PER_WINDOW, clientIp, rateLimitKey, rateLimitSalt, SaltNotConfiguredError, WINDOW_SECONDS } from "@/lib/security/rate-limit";
-import { SafeFetchError, testOptionsFromEnv, validateUrl } from "@/lib/security/safe-fetch";
+import { SafeFetchError, testOptionsFromEnv, validateUrl, type SafeFetchOptions } from "@/lib/security/safe-fetch";
 
 // An audit crawls up to 30 pages with a 60 s budget, plus link checks.
 export const maxDuration = 120;
@@ -14,6 +16,7 @@ const MAX_BODY_BYTES = 8 * 1024;
 const Body = z.object({ url: z.string().trim().min(1, "Enter a URL").max(2048, "That URL is too long") });
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) => Response.json(body, { status, headers });
+
 
 /**
  * What we tell the visitor when the start page fails. A DNS-based block must NOT echo the
@@ -50,22 +53,50 @@ export async function POST(request: Request) {
     throw err;
   }
 
+  // 2. Rate limit (and storage configuration).
+  let store: ReportStore;
   try {
-    // 2. Rate limit.
-    const store = getStore();
+    store = getStore();
     const limit = await store.hitRateLimit(rateLimitKey(clientIp(request.headers), rateLimitSalt()), WINDOW_SECONDS, AUDITS_PER_WINDOW);
     if (!limit.allowed) {
       const retryAfter = Math.max(1, Math.ceil((limit.resetAt.getTime() - Date.now()) / 1000));
       return json(429, { error: `You've run ${AUDITS_PER_WINDOW} audits this hour. Try again in ${Math.ceil(retryAfter / 60)} minutes.` }, { "Retry-After": String(retryAfter) });
     }
+  } catch (err) {
+    return json(...failure(err));
+  }
 
-    // 3. Audit.
-    const audit = await runAudit(url.href, { crawl: { fetchOptions } });
+  // 3–4. Audit and save, either streaming progress (NDJSON) or as one JSON response.
+  if (request.headers.get("accept")?.includes(NDJSON)) {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        const send = (obj: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+        const [status, body] = await performAudit(url, fetchOptions, store, (event) => send({ type: "progress", ...event }));
+        send(status === 201 ? { type: "done", ...body } : { type: "error", status, ...body });
+        controller.close();
+      },
+    });
+    return new Response(stream, { status: 200, headers: { "content-type": `${NDJSON}; charset=utf-8`, "cache-control": "no-store" } });
+  }
+  return json(...(await performAudit(url, fetchOptions, store)));
+}
+
+const NDJSON = "application/x-ndjson";
+
+/** Runs the audit and saves the report. Never throws: returns [status, body]. */
+async function performAudit(
+  url: URL,
+  fetchOptions: Pick<SafeFetchOptions, "allowLoopback" | "allowAnyPort">,
+  store: ReportStore,
+  onProgress?: (event: ProgressEvent) => void,
+): Promise<[number, Record<string, unknown>]> {
+  try {
+    const audit = await runAudit(url.href, { crawl: { fetchOptions, onProgress } });
     if (audit.crawl.stoppedReason === "start_failed") {
-      return json(422, { error: `Couldn't load ${url.href}: ${publicFailureReason(audit.crawl.pages[0])}.` });
+      return [422, { error: `Couldn't load ${url.href}: ${publicFailureReason(audit.crawl.pages[0])}.` }];
     }
-
-    // 4. Save and return the shareable id.
+    onProgress?.({ phase: "saving" });
     const report = buildReport(audit.issues, audit.crawl.siteOrigin);
     const id = newReportId();
     await store.saveReport({
@@ -80,13 +111,17 @@ export async function POST(request: Request) {
     // Retention: expired reports are deleted, not just hidden. Cheap (indexed) and
     // best-effort, so a cleanup failure never fails the audit.
     await store.deleteExpired().catch((err) => console.error("cleanup failed", err));
-    return json(201, { id });
+    return [201, { id }];
   } catch (err) {
-    if (err instanceof StorageNotConfiguredError || err instanceof SaltNotConfiguredError) {
-      console.error(err.message);
-      return json(503, { error: "Audits are temporarily unavailable (server not configured)." });
-    }
-    console.error("audit failed", err);
-    return json(500, { error: "Something went wrong while auditing. Please try again." });
+    return failure(err);
   }
+}
+
+function failure(err: unknown): [number, Record<string, unknown>] {
+  if (err instanceof StorageNotConfiguredError || err instanceof SaltNotConfiguredError) {
+    console.error(err.message);
+    return [503, { error: "Audits are temporarily unavailable (server not configured)." }];
+  }
+  console.error("audit failed", err);
+  return [500, { error: "Something went wrong while auditing. Please try again." }];
 }
