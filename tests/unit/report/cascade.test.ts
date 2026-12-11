@@ -54,6 +54,12 @@ const CASCADES: [string, string, string[]][] = [
   ["placeholder-text", "ai-buzzword-copy (filler replaced with generic copy)", ["plain, specific language"]],
   ["ai-buzzword-copy", "ai-buzzword-copy again (still 5+ phrases)", ["fewer than 5"]],
   ["emoji-icons", "an unlabelled icon for screen readers", ["aria-hidden"]],
+  ["hreflang-invalid", "hreflang-no-self / hreflang-no-return", ["absolute URL", "self reference", "return link"]],
+  ["hreflang-no-self", "hreflang-invalid / hreflang-no-return", ["absolute URL", "return link"]],
+  ["hreflang-no-return", "hreflang-invalid / hreflang-no-self", ["absolute URL", "self reference"]],
+  ["orphan-page", "a sitemap listing a deleted page", ["remove it from the sitemap", "indexable"]],
+  ["img-dimensions-missing", "img-alt-missing", ["alt text"]],
+  ["img-too-large", "img-alt-missing / img-dimensions-missing / broken image", ["alt text", "width and height", "every page that uses it"]],
 ];
 
 describe("fix instructions name the full target (spec 21)", () => {
@@ -78,7 +84,7 @@ describe("pages fixed by following the instructions literally are clean (spec 21
     ["canonical-missing → self canonical, og:url equal", page({ canonical: "none" }), page()],
     ["canonical-points-elsewhere → self canonical and og:url", page({ canonical: "https://s.test/other" }), page()],
     ["jsonld-invalid → valid with @context and @type", page({ head: `<script type="application/ld+json">{"name": "Bright Smile",}</script>` }), page({ head: `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Dentist","name":"Bright Smile"}</script>` })],
-    ["img-alt-missing → description, not a file name", page({ body: `<img src="/a.jpg">` }), page({ body: `<img src="/a.jpg" alt="Dentist explaining whitening to a patient">` })],
+    ["img-alt-missing → description, not a file name", page({ body: `<img src="/a.jpg" width="800" height="600">` }), page({ body: `<img src="/a.jpg" width="800" height="600" alt="Dentist explaining whitening to a patient">` })],
   ])("%s", (_name, before, after) => {
     expect(issues(before).length).toBeGreaterThan(0);
     expect(issues(after)).toEqual([]);

@@ -49,6 +49,8 @@ const ReportSchema = {
       linksNotChecked: z.number(),
       scriptsScanned: z.number().optional(),
       scriptsNotScanned: z.number().optional(),
+      imagesChecked: z.number().optional(),
+      imagesNotChecked: z.number().optional(),
       rendering: z.enum(["not-needed", "used", "unavailable"]).optional(),
       renderingNote: z.string().optional(),
       likelyClientRendered: z.boolean(),
@@ -93,6 +95,7 @@ function coverageLine(r: ReportSummary): string {
     c.notCrawled.length ? `${c.notCrawled.length} pages were found but not audited (page or time limit)` : "",
     c.linksNotChecked ? `${c.linksNotChecked} internal links were not checked` : "",
     c.scriptsNotScanned ? `${c.scriptsNotScanned} JavaScript files were not scanned for keys` : "",
+    c.imagesNotChecked ? `${c.imagesNotChecked} images were not checked for file size` : "",
   ].filter(Boolean);
   return `Coverage: partial. ${parts.join("; ")}. The score only covers the audited pages.`;
 }

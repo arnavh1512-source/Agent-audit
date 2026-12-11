@@ -42,6 +42,7 @@ describe("page checks: fixtures", () => {
       ["meta-refresh", "info"],
       ["html-lang-missing", "warning"],
       ["viewport-missing", "warning"],
+      ["img-dimensions-missing", "info"],
     ]);
     const byId = Object.fromEntries(issues.map((i) => [i.id, i.detail]));
     expect(byId["title-too-long"]).toContain("73 characters");
@@ -144,15 +145,15 @@ describe("page checks: rules", () => {
   // Proves: decorative images are not flagged; missing alt and filename alt are.
   it("image alt rules", () => {
     const imgs = (body: string) => ids(head(GOOD, `<h1>x</h1>${body}`));
-    expect(imgs('<img src="a.png" alt=""><img src="b.png" aria-hidden="true"><img src="c.png" role="none">')).toEqual([]);
-    expect(imgs('<img src="a.png" alt="A dentist explaining an x-ray to a patient">')).toEqual([]);
-    expect(imgs('<img src="a.png" alt="DSC_0042">')).toEqual(["img-alt-filename"]);
-    expect(imgs('<img src="a.png">')).toEqual(["img-alt-missing"]);
+    expect(imgs('<img width="1" height="1" src="a.png" alt=""><img width="1" height="1" src="b.png" aria-hidden="true"><img width="1" height="1" src="c.png" role="none">')).toEqual([]);
+    expect(imgs('<img width="1" height="1" src="a.png" alt="A dentist explaining an x-ray to a patient">')).toEqual([]);
+    expect(imgs('<img width="1" height="1" src="a.png" alt="DSC_0042">')).toEqual(["img-alt-filename"]);
+    expect(imgs('<img width="1" height="1" src="a.png">')).toEqual(["img-alt-missing"]);
   });
 
   // Proves: the detail for many missing alts is capped at 5 examples.
   it("caps the image sample at 5", () => {
-    const body = Array.from({ length: 7 }, (_, i) => `<img src="/${i}.png">`).join("");
+    const body = Array.from({ length: 7 }, (_, i) => `<img width="1" height="1" src="/${i}.png">`).join("");
     const issue = check(head(GOOD, `<h1>x</h1>${body}`))[0];
     expect(issue.detail).toBe("7 images have no alt attribute: /0.png, /1.png, /2.png, /3.png, /4.png, …");
   });

@@ -14,6 +14,7 @@ const page = (path: string, extra: Partial<PageData> = {}): PageData => ({
   og: { title: "t", description: "d", image: "i", url: `${O}${path}` },
   jsonLd: [],
   images: [],
+  hreflang: [],
   metaRefresh: null,
   lang: "en",
   viewport: "width=device-width, initial-scale=1",
@@ -32,6 +33,8 @@ const site = (extra: Partial<SiteData> = {}): SiteData => ({
   robotsStatus: "ok",
   sitemap: { found: true, urls: [`${O}/`], sources: [`${O}/sitemap.xml`], problem: null },
   https: { checked: true, finalProtocol: "https:", httpRedirectsToHttps: true },
+  crawl: { startUrl: `${O}/`, complete: true, disallowed: [] },
+  imageSizes: [],
   ...extra,
 });
 const ids = (s: SiteData) => runSiteChecks(s).map((i) => i.id);
