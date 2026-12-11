@@ -36,6 +36,7 @@ export function SiteFooter() {
           <ul className="mt-2 space-y-1.5 text-muted-foreground">
             <li><Link href="/audit" className="hover:text-foreground">Audit a site</Link></li>
             <li><Link href="/design-check" className="hover:text-foreground">Design check</Link></li>
+            <li><Link href="/watch" className="hover:text-foreground">Watched sites</Link></li>
             <li><Link href="/bot" className="hover:text-foreground">About our crawler</Link></li>
           </ul>
         </nav>

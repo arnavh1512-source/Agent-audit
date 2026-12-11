@@ -6,6 +6,7 @@ import type { Severity } from "@/lib/checks/types";
 import { getStore } from "@/lib/db/store";
 import type { StoredReport } from "@/lib/db/types";
 import type { Coverage } from "@/lib/report/build";
+import { changesFor, type ChangedIssue, type ReportChanges } from "@/lib/report/diff";
 import { SEVERITY_LABEL } from "@/lib/report/catalog";
 import { scoreBand } from "@/lib/report/band";
 import { PENALTY } from "@/lib/report/score";
@@ -63,6 +64,47 @@ function CoverageBox({ coverage: c }: { coverage: Coverage }) {
   );
 }
 
+const day = (iso: string) => new Date(iso).toUTCString().slice(5, 16);
+
+function IssueList({ label, issues, tone }: { label: string; issues: ChangedIssue[]; tone: string }) {
+  if (issues.length === 0) return null;
+  return (
+    <details className="mt-2">
+      <summary className={`cursor-pointer font-medium ${tone}`}>
+        {issues.length} {label}
+      </summary>
+      <ul className="mt-2 space-y-1 text-muted-foreground">
+        {issues.map((i) => (
+          <li key={`${i.id} ${i.url}`}>
+            <span className="font-medium text-foreground">{i.title}</span> <span className="break-all font-mono text-xs">{i.url}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Spec 26: what changed since the previous audit of the same start page. URLs are the site's own, shown as text. */
+function ChangesBox({ changes: c }: { changes: ReportChanges }) {
+  const delta = c.scoreChange > 0 ? `up ${c.scoreChange}` : c.scoreChange < 0 ? `down ${-c.scoreChange}` : "unchanged";
+  const tone = c.scoreChange > 0 ? "text-success" : c.scoreChange < 0 ? "text-critical" : "text-muted-foreground";
+  return (
+    <div className="mt-4 rounded-md border border-border bg-background p-4 text-sm" data-testid="changes">
+      <h2 className="font-semibold">Changes since the last audit</h2>
+      <p className="mt-1 text-muted-foreground">
+        Last audited on <time dateTime={c.previousDate}>{day(c.previousDate)}</time> with a score of {c.previousScore}. Score{" "}
+        <span className={`font-semibold ${tone}`}>{delta}</span>.{" "}
+        {c.newIssues.length === 0 && c.fixedIssues.length === 0 ? "The same problems were found. " : ""}
+        <a className="underline underline-offset-2" href={`/report/${c.previousId}`}>
+          Previous report
+        </a>
+      </p>
+      <IssueList label={`problem${c.fixedIssues.length === 1 ? "" : "s"} fixed`} issues={c.fixedIssues} tone="text-success" />
+      <IssueList label={`new problem${c.newIssues.length === 1 ? "" : "s"}`} issues={c.newIssues} tone="text-critical" />
+    </div>
+  );
+}
+
 export async function ReportView({ params }: { params: Promise<{ id: string }> }) {
   await connection(); // per-request data: expiry depends on the current time
   const { id } = await params;
@@ -72,6 +114,8 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
   const b = scoreBand(report.score);
   const host = new URL(stored.finalUrl).host;
   const partial = report.coverage ? !report.coverage.complete : false;
+  // Best-effort: a failed lookup only hides the box, never the report.
+  const changes = await changesFor(stored, getStore()).catch(() => null);
 
   return (
     <>
@@ -107,6 +151,7 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
             )}
           </>
         )}
+        {changes && <ChangesBox changes={changes} />}
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-4">
           <span className="text-sm text-muted-foreground">Share this report:</span>
           <code className="break-all rounded bg-surface-muted px-2 py-1 text-sm">/report/{stored.id}</code>

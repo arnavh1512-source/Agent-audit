@@ -5,6 +5,7 @@ import { getStore, StorageNotConfiguredError } from "@/lib/db/store";
 import { REPORT_ID, type StoredReport } from "@/lib/db/types";
 import { lintDesign } from "@/lib/design-lint/lint";
 import { scoreBand } from "@/lib/report/band";
+import { changesFor, type ReportChanges } from "@/lib/report/diff";
 import { sanitize } from "@/lib/report/prompt";
 import { siteUrl } from "@/lib/site";
 
@@ -31,6 +32,8 @@ const IssueSchema = z.object({
   fixPrompt: z.string().nullable(),
 });
 
+const ChangedIssueSchema = z.object({ id: z.string(), title: z.string(), severity: z.enum(["critical", "warning", "info"]), url: z.string() });
+
 const ReportSchema = {
   reportId: z.string(),
   reportUrl: z.string(),
@@ -56,11 +59,22 @@ const ReportSchema = {
     })
     .optional()
     .describe("What this audit could see (missing on reports saved before Dec 2026). If complete is false, some pages or links were not checked."),
+  changes: z
+    .object({
+      previousId: z.string(),
+      previousScore: z.number(),
+      previousDate: z.string(),
+      scoreChange: z.number(),
+      newIssues: z.array(ChangedIssueSchema),
+      fixedIssues: z.array(ChangedIssueSchema),
+    })
+    .optional()
+    .describe("What changed since the previous audit of the same start page (missing on a site's first audit within 30 days)."),
 };
 
 type ReportSummary = z.infer<z.ZodObject<typeof ReportSchema>>;
 
-function summarise(saved: StoredReport): ReportSummary {
+function summarise(saved: StoredReport, changes: ReportChanges | null = null): ReportSummary {
   return {
     reportId: saved.id,
     reportUrl: `${siteUrl()}/report/${saved.id}`,
@@ -80,7 +94,23 @@ function summarise(saved: StoredReport): ReportSummary {
       })),
     ),
     ...(saved.report.coverage ? { coverage: saved.report.coverage } : {}),
+    ...(changes ? { changes: { ...changes, newIssues: changes.newIssues.map(cleanIssue), fixedIssues: changes.fixedIssues.map(cleanIssue) } } : {}),
   };
+}
+
+const cleanIssue = (i: ReportChanges["newIssues"][number]) => ({ ...i, url: sanitize(i.url, 300) });
+
+/** One line about the previous audit, in our own words (counts only). */
+function changesLine(r: ReportSummary): string {
+  const c = r.changes;
+  if (!c) return "";
+  const delta = c.scoreChange === 0 ? "unchanged" : `${c.scoreChange > 0 ? "+" : ""}${c.scoreChange}`;
+  return `Since the last audit (${c.previousDate.slice(0, 10)}, ${c.previousScore}/100): score ${delta}, ${c.fixedIssues.length} fixed, ${c.newIssues.length} new.`;
+}
+
+/** The saved report with its changes since the previous audit (best-effort). */
+async function withChanges(saved: StoredReport, store: Parameters<typeof changesFor>[1]): Promise<ReportSummary> {
+  return summarise(saved, await changesFor(saved, store).catch(() => null));
 }
 
 /** One line about coverage, in our own words (counts only; URLs stay in structuredContent). */
@@ -115,6 +145,7 @@ function reportText(r: ReportSummary): string {
     `Issues: ${r.counts.critical} critical, ${r.counts.warning} warnings, ${r.counts.info} info.`,
     `Full report: ${r.reportUrl}`,
     ...(coverageLine(r) ? [coverageLine(r)] : []),
+    ...(changesLine(r) ? [changesLine(r)] : []),
     "",
     WARNING,
     `<${DATA_TAG}>`,
@@ -147,7 +178,7 @@ export function createMcpServer(headers: Headers): McpServer {
       if (status !== 201) return error(String(body.error));
       const saved = await admitted.store.getReport(String(body.id));
       if (!saved) return error("The audit finished but its report couldn't be read. Please try again.");
-      return ok(summarise(saved));
+      return ok(await withChanges(saved, admitted.store));
     },
   );
 
@@ -162,8 +193,9 @@ export function createMcpServer(headers: Headers): McpServer {
     },
     async ({ id }) => {
       try {
-        const saved = await getStore().getReport(id);
-        return saved ? ok(summarise(saved)) : error("Report not found. It may have expired (reports are kept for 30 days).");
+        const store = getStore();
+        const saved = await store.getReport(id);
+        return saved ? ok(await withChanges(saved, store)) : error("Report not found. It may have expired (reports are kept for 30 days).");
       } catch (err) {
         if (err instanceof StorageNotConfiguredError) return error("Reports are temporarily unavailable: the server isn't fully configured.");
         console.error("get_report failed", err);

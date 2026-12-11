@@ -23,6 +23,8 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 4. **It gives a report:** a score, every problem grouped by how serious it is (critical, warning, info), and for each problem a plain-English explanation and a **ready-to-paste fix message** you can give to your AI coding tool.
 5. **Fix and run it again.** The fix messages describe the full correct result, so fixing everything in one report should give 100 on the next run (a test checks this).
 
+**After you fix things,** run it again: the new report shows **what changed since the last audit** of the same site (score up or down, every problem fixed, every new problem), with a link to the previous report ([spec 26](specs/26-reaudit-diff.md)). Arnav's own sites are re-audited automatically every Monday, and the [watched sites page](https://ai-crawler-seven.vercel.app/watch) shows their latest scores.
+
 **How to read the score:** critical problems (like a page hidden from Google) cost the most, warnings less, and info items are tips. The report also says exactly what was covered (how many pages, which links), so a score never pretends to cover more than it did.
 
 **What "AI slop" means here:** signs that a page was produced by AI and not checked by a person. Agent Audit looks for five of them: chatbot leftovers ("I hope this helps"), placeholder text ("Lorem ipsum", "[Your Company Name]", example.com emails), a pile of AI-sounding marketing phrases ("unlock the power", "seamless", "elevate your"; flagged only when 5 or more appear on one page), the stock purple-blue gradient and gradient text, and emoji used as icons in headings and menus. The first two are warnings; the last three are style tips. The rules come from open-source projects about AI writing and design (credited below).
@@ -72,7 +74,7 @@ Other clients (Cursor, Codex, VS Code): add a remote **Streamable HTTP** server 
 
 | Tool | What it does |
 |---|---|
-| `audit_site(url)` | Audits up to 30 pages and returns the score, every issue with affected URLs, and a fix prompt per issue (10–60 s) |
+| `audit_site(url)` | Audits up to 30 pages and returns the score, every issue with affected URLs, and a fix prompt per issue, plus what changed since the previous audit of the same site (10–60 s) |
 | `get_report(id)` | Reads a saved report (kept for 30 days) |
 | `check_design(code)` | Design Check: finds hard-coded colours and Tailwind palette classes in pasted code |
 
@@ -97,9 +99,10 @@ jobs:
         with:
           url: ${{ github.event.deployment_status.environment_url }}
           fail-on: critical   # critical | warning | never
+          fail-on-score-drop: true   # optional: fail when the score is lower than last time
 ```
 
-- **Outputs:** `score`, `report-url`, `critical` and `warnings`. A job summary shows the score and a table of problems, with a link to the full report.
+- **Outputs:** `score`, `report-url`, `critical`, `warnings` and `score-change` (empty on a site's first audit). A job summary shows the score, the change since the last audit, and a table of problems, with a link to the full report.
 - **Limits:**
   - The audit runs on the Agent Audit server, so the URL must be publicly reachable. Vercel previews are login-protected by default.
   - The same 5 audits per hour per IP apply.
@@ -155,7 +158,7 @@ Every report shows **what this audit covered** (pages audited, pages found but l
 
 1. **Rendering for every site** (not only browser-built ones), with screenshots.
 2. **A background job queue** (Vercel Queues/Workflows) so audits don't run inside the request, with progress streaming to the page.
-3. **Scheduled re-audits** with a diff ("2 new problems since last week"), and a GitHub Action that fails a PR when the score drops.
+3. ~~**Scheduled re-audits** with a diff, and a GitHub Action that fails a PR when the score drops~~ Done in [spec 26](specs/26-reaudit-diff.md): "changes since the last audit" on every report, weekly re-audits of Arnav's sites (Vercel Schedule, `/watch`), and `fail-on-score-drop` in the Action.
 4. **More checks:** `lang` attribute, orphan pages (in the sitemap but not linked), hreflang, image sizes, mixed content.
 5. **MCP V2:** live progress during an audit, and a local `npx` version for clients that can't use remote servers.
 6. **An Azure deployment path** (App Service with `output: "standalone"`), matching where many teams deploy.

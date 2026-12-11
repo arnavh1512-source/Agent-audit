@@ -11,7 +11,7 @@ test("our own site passes our own audit", async ({ page, request }) => {
   await expect(page.getByTestId("score")).toHaveText("85");
   const entries = page.locator("section[aria-labelledby^='h-'] details > summary .font-semibold");
   await expect(entries).toHaveText(["Site isn't using HTTPS"]);
-  await expect(page.getByText(/pages? audited/)).toContainText("4 pages audited");
+  await expect(page.getByText(/pages? audited/)).toContainText("5 pages audited");
 });
 
 // Proves: robots.txt keeps API routes and user-generated reports out of search, and
@@ -23,5 +23,5 @@ test("robots.txt and sitemap are correct", async ({ request }) => {
   expect(robots).toContain("Sitemap: http://127.0.0.1:3100/sitemap.xml");
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  expect(locs).toEqual(["/", "/audit", "/design-check", "/bot"].map((p) => `http://127.0.0.1:3100${p}`));
+  expect(locs).toEqual(["/", "/audit", "/design-check", "/watch", "/bot"].map((p) => `http://127.0.0.1:3100${p}`));
 });

@@ -3,5 +3,5 @@ import { siteUrl } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
-  return ["/", "/audit", "/design-check", "/bot"].map((path) => ({ url: `${base}${path}` }));
+  return ["/", "/audit", "/design-check", "/watch", "/bot"].map((path) => ({ url: `${base}${path}` }));
 }
