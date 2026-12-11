@@ -4,7 +4,8 @@
  * - "{{PORT}}" inside HTML/XML/TXT files is replaced with the server's port, so
  *   fixtures can contain absolute links to other test hostnames. When the request's
  *   Host is 127.0.0.1:<port>, "site.test:<port>" is rewritten to that host.
- * - Optional _config.json: { "headers": {...sent on every response}, "routes": { "/path": { status, redirect, delayMs, headers } } }
+ * - Optional _config.json: { "headers": {...sent on every response}, "routes": { "/path": { status, redirect, delayMs, headers, bytes } } }
+ *   "bytes" serves a made-up image of that many bytes with its Content-Length (no big files in the repo).
  * - Records every request path and the maximum number of requests in flight.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -12,7 +13,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 
-type RouteConfig = { status?: number; redirect?: string; delayMs?: number; headers?: Record<string, string> };
+type RouteConfig = { status?: number; redirect?: string; delayMs?: number; headers?: Record<string, string>; bytes?: number };
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -67,6 +68,10 @@ export async function startFixtureServer(site: string, listenPort = 0): Promise<
       if (route.redirect) {
         res.writeHead(route.status ?? 301, { ...siteHeaders, location: route.redirect.replaceAll("{{PORT}}", String(port)), ...route.headers });
         return void res.end();
+      }
+      if (route.bytes) {
+        res.writeHead(200, { ...siteHeaders, "content-type": "image/png", "content-length": String(route.bytes) });
+        return void res.end(req.method === "HEAD" ? undefined : Buffer.alloc(route.bytes));
       }
       const file = resolveFile(urlPath);
       if (!file || (route.status && route.status >= 400)) {

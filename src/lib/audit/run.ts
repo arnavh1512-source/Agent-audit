@@ -82,9 +82,16 @@ export async function runAudit(url: string, options: { crawl?: CrawlOptions; col
       robotsStatus: result.robots.status,
       sitemap: data.sitemap,
       https: data.https,
+      crawl: {
+        startUrl: start?.finalUrl ?? result.startUrl,
+        // Orphan pages (spec 25) are only claimed when every reachable page was crawled.
+        complete: result.stoppedReason === "complete" && result.notCrawled.length === 0 && !(rendering.state !== "used" && looksClientRendered(result)),
+        disallowed: data.sitemap.urls.filter((u) => !result.isAllowed(u)),
+      },
+      imageSizes: data.imageSizes,
     }),
   );
-  return { crawl: result, issues: sortIssues(issues), pagesAudited: audited.length, coverage: coverageOf(result, audited.length, data.linksNotChecked, maxPages, data.scriptsScanned, data.scriptsNotScanned, rendering) };
+  return { crawl: result, issues: sortIssues(issues), pagesAudited: audited.length, coverage: coverageOf(result, audited.length, data.linksNotChecked, maxPages, data.scriptsScanned, data.scriptsNotScanned, rendering, data) };
 }
 
 /** What this audit could and couldn't see (spec 21). */
@@ -133,6 +140,7 @@ function coverageOf(
   scriptsScanned: number,
   scriptsNotScanned: number,
   rendering: { state: "not-needed" | "used" | "unavailable"; note?: string } = { state: "not-needed" },
+  images: { imagesChecked: number; imagesNotChecked: number } = { imagesChecked: 0, imagesNotChecked: 0 },
 ): Coverage {
   const likelyClientRendered = rendering.state !== "used" && pagesAudited === 1 && looksClientRendered(result);
   return {
@@ -143,9 +151,11 @@ function coverageOf(
     linksNotChecked,
     scriptsScanned,
     scriptsNotScanned,
+    imagesChecked: images.imagesChecked,
+    imagesNotChecked: images.imagesNotChecked,
     rendering: rendering.state,
     ...(rendering.note ? { renderingNote: rendering.note } : {}),
     likelyClientRendered,
-    complete: result.stoppedReason === "complete" && result.notCrawled.length === 0 && linksNotChecked === 0 && scriptsNotScanned === 0 && !likelyClientRendered,
+    complete: result.stoppedReason === "complete" && result.notCrawled.length === 0 && linksNotChecked === 0 && scriptsNotScanned === 0 && images.imagesNotChecked === 0 && !likelyClientRendered,
   };
 }
