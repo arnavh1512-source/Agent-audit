@@ -4,13 +4,32 @@
 
 Agent Audit crawls up to 30 pages of a site and reports the SEO and HTML mistakes coding agents commonly make: duplicate titles, a `noindex` left on from staging, canonicals that point in circles, redirect chains, links to pages that were never built, missing alt text, broken structured data. Each problem comes with a plain-English explanation and a **ready-to-paste fix prompt for Claude Code**. Reports have shareable links.
 
+It also spots **AI slop**: chatbot text left on the page ("Certainly! Here's…"), placeholders like "Lorem ipsum" or "[Your Phone Number]", generic AI-sounding copy, and the stock AI look (purple-blue gradients, emoji used as icons).
+
 A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default Tailwind palette classes) that should be semantic design tokens. It runs entirely in the browser.
 
 > A portfolio project built by directing AI coding agents (Claude Code), with specs, tests and pull requests for every feature. Live site: https://ai-crawler-seven.vercel.app/
 
+## In simple words
+
+**What it is:** a website checker. You paste a website address, and Agent Audit reads the site the way Google and a visitor would, then gives you a score out of 100 and a list of problems.
+
+**Why it exists:** more and more websites are built by AI coding tools (like Claude Code or Cursor). These tools are fast, but they make the same kinds of mistakes again and again, and the mistakes are usually invisible until someone looks closely: a page hidden from Google by accident, two pages with the same title, a link to a page that was never built, a secret key left in the code, or text the AI wrote to the developer that ended up on the live page.
+
+**What happens when you run an audit:**
+1. **It visits the site safely.** It opens the start page and follows the site's own links, up to 30 pages. It only reads public pages, follows the site's robots.txt rules, and never attacks or logs in to anything.
+2. **If the site is built with JavaScript,** it opens the pages in a real browser inside a sealed-off computer, so it sees what visitors see.
+3. **It checks each page against a fixed list of rules** (51 of them): search basics, broken links and redirects, sharing previews, accessibility basics, security basics, and AI slop.
+4. **It gives a report:** a score, every problem grouped by how serious it is (critical, warning, info), and for each problem a plain-English explanation and a **ready-to-paste fix message** you can give to your AI coding tool.
+5. **Fix and run it again.** The fix messages describe the full correct result, so fixing everything in one report should give 100 on the next run (a test checks this).
+
+**How to read the score:** critical problems (like a page hidden from Google) cost the most, warnings less, and info items are tips. The report also says exactly what was covered (how many pages, which links), so a score never pretends to cover more than it did.
+
+**What "AI slop" means here:** signs that a page was produced by AI and not checked by a person. Agent Audit looks for five of them: chatbot leftovers ("I hope this helps"), placeholder text ("Lorem ipsum", "[Your Company Name]", example.com emails), a pile of AI-sounding marketing phrases ("unlock the power", "seamless", "elevate your"; flagged only when 5 or more appear on one page), the stock purple-blue gradient and gradient text, and emoji used as icons in headings and menus. The first two are warnings; the last three are style tips. The rules come from open-source projects about AI writing and design (credited below).
+
 ## What it checks
 
-46 checks (plus one notice when the link-check limit is reached). Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
+51 checks (plus one notice when the link-check limit is reached). Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
 
 | Area | Examples |
 |---|---|
@@ -20,6 +39,7 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 | Site files | missing sitemap (index followed one level), missing/erroring robots.txt, HTTPS missing or HTTP not redirecting |
 | Sharing and structured data | Open Graph image/title/description/url, og:url vs canonical, JSON-LD missing/invalid/incomplete |
 | Accessibility and mobile basics | images without `alt`, filename-style alt text, missing `<html lang>`, missing mobile viewport tag, meta refresh |
+| AI slop ([spec 24](specs/24-ai-slop-checks.md)) | chatbot text left on the page, placeholder text and fake contacts, 5+ AI-sounding marketing phrases on one page, purple-blue gradients and gradient text, 3+ labels starting with an emoji. Quoted and code text is skipped, so a page about AI isn't flagged for quoting it |
 | Security ([spec 17](specs/17-security-checks.md), [spec 23](specs/23-js-secret-scan.md)) | API keys and tokens visible in the page or in the site's own JavaScript files (up to 20 per audit; shown masked), password forms over HTTP, mixed content, missing CSP / HSTS / framing protection / nosniff, cookies without `Secure`, server versions in headers. Passive only: no probing, no attacks |
 
 ## How it works
@@ -120,6 +140,7 @@ Every report shows **what this audit covered** (pages audited, pages found but l
 - Length limits and the score are guidelines I chose, not Google rules (the formula is shown on every report).
 - JSON-LD is checked for shape (`@context`, `@type`), not against the full schema.org vocabulary.
 - The canonical-loop check only sees loops between crawled pages.
+- AI slop checks are English-only fixed phrase lists and patterns, not an "AI-written" score. Gradients defined only in a separate CSS file are missed (Tailwind classes, inline styles and `<style>` blocks are read). The style tips (buzzwords, gradients, emoji) are opinions: if purple is your brand colour, ignore that one.
 - Missing reports return HTTP 200 with a not-found page (streaming), marked `noindex`.
 
 ## Results
@@ -141,7 +162,11 @@ Every report shows **what this audit covered** (pages audited, pages found but l
 
 ## Credits and references
 
-Starred repos used as **process references and installed Claude Code skills** (no code copied): [garrytan/gstack](https://github.com/garrytan/gstack) (pre-PR review), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (behaviour rules in AGENTS.md), [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo) (check rules cross-check), [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (design review). Libraries: cheerio, robots-parser, ipaddr.js, undici, zod, Playwright, Vitest, axe-core.
+Starred repos used as **process references and installed Claude Code skills** (no code copied): [garrytan/gstack](https://github.com/garrytan/gstack) (pre-PR review), [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (behaviour rules in AGENTS.md), [AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo) (check rules cross-check), [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (design review).
+
+The **AI slop rules** ([spec 24](specs/24-ai-slop-checks.md)) are re-implemented from four starred repos (no code copied): [blader/humanizer](https://github.com/blader/humanizer) (MIT; built on Wikipedia's "Signs of AI writing") for chatbot leftovers and overused AI words, [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0) for the purple gradient and gradient-text rules, [heydamir/unslop](https://github.com/heydamir/unslop) (CC BY 4.0) for its "signs of slop" list (gradients, emoji labels), and [Nutlope/hallmark](https://github.com/Nutlope/hallmark) (MIT) for "no emoji as icons".
+
+Libraries: cheerio, robots-parser, ipaddr.js, undici, zod, Playwright, Vitest, axe-core.
 
 ## Licence
 
