@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Progress =
   | { phase: "crawl"; pages: number; maxPages: number; url: string }
@@ -25,6 +25,22 @@ export function AuditForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
+  const inFlight = useRef<AbortController | null>(null);
+
+  // With cacheComponents, Next.js keeps this page mounted but hidden after navigating to the
+  // report, and shows it again (state intact) on Back. Effects are cleaned up when the page is
+  // hidden, so reset here: Back shows an empty form, ready for the next site (Arnav, 2026-12-11).
+  useEffect(
+    () => () => {
+      inFlight.current?.abort();
+      inFlight.current = null;
+      setPending(false);
+      setProgress(null);
+      setError(null);
+      setUrl("");
+    },
+    [],
+  );
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -35,9 +51,12 @@ export function AuditForm() {
     }
     setPending(true);
     setProgress(null);
+    const controller = new AbortController();
+    inFlight.current = controller;
     try {
       const res = await fetch("/api/audit", {
         method: "POST",
+        signal: controller.signal,
         headers: { "content-type": "application/json", accept: "application/x-ndjson" },
         body: JSON.stringify({ url }),
       });
@@ -74,6 +93,8 @@ export function AuditForm() {
       }
       setError("The audit stopped unexpectedly. Please try again.");
     } catch {
+      // Aborted because the page was hidden (navigated away): not an error to show.
+      if (controller.signal.aborted) return;
       setError("Couldn't reach the server. Check your connection and try again.");
     }
     setPending(false);
