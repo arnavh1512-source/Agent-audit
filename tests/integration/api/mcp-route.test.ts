@@ -1,3 +1,4 @@
+import { buildAllFixesPrompt } from "@/lib/report/prompt";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -88,6 +89,9 @@ describe("MCP server (spec 16)", () => {
     expect(again.isError).toBeFalsy();
     expect(again.structuredContent!.score).toBe(website!.score);
     expect(ids(again)).toEqual(websiteIds);
+    // Spec 27: the one-prompt-for-everything is included, built the same way as on the report page.
+    expect(again.structuredContent!.allFixesPrompt).toBe(buildAllFixesPrompt(website!.report, website!.finalUrl));
+    expect(again.structuredContent!.allFixesPrompt).toMatch(/^Fix these \d+ problems on my website/);
     await client.close();
   }, 60_000);
 

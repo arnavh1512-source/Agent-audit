@@ -7,6 +7,7 @@ import { getStore } from "@/lib/db/store";
 import type { StoredReport } from "@/lib/db/types";
 import type { Coverage } from "@/lib/report/build";
 import { changesFor, type ChangedIssue, type ReportChanges } from "@/lib/report/diff";
+import { buildAllFixesPrompt } from "@/lib/report/prompt";
 import { SEVERITY_LABEL } from "@/lib/report/catalog";
 import { scoreBand } from "@/lib/report/band";
 import { PENALTY } from "@/lib/report/score";
@@ -117,6 +118,9 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
   const partial = report.coverage ? !report.coverage.complete : false;
   // Best-effort: a failed lookup only hides the box, never the report.
   const changes = await changesFor(stored, getStore()).catch(() => null);
+  // Spec 27: one prompt for every fix, offered when there are at least 2 fixable problems.
+  const fixable = report.groups.flatMap((g) => g.entries).filter((e) => e.fixPrompt).length;
+  const allFixes = fixable >= 2 ? buildAllFixesPrompt(report, stored.finalUrl) : null;
 
   return (
     <>
@@ -172,6 +176,28 @@ export async function ReportView({ params }: { params: Promise<{ id: string }> }
         <p className="mt-8 rounded-lg border border-border bg-surface p-6 text-lg">
           {partial ? "No problems found in the pages we could check. See what this audit covered above." : "No problems found. Nice work."}
         </p>
+      )}
+
+      {allFixes && (
+        <section aria-labelledby="all-fixes-heading" className="mt-8 rounded-lg border border-border bg-surface p-6" data-testid="all-fixes">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="all-fixes-heading" className="font-display text-xl font-bold">
+                Fix everything at once
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                One prompt with all {fixable} fixes, most important first. Paste it into Claude Code or another coding agent.
+              </p>
+            </div>
+            <CopyButton text={allFixes} label="Copy all fixes" />
+          </div>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-medium">Show the prompt</summary>
+            <pre tabIndex={0} aria-label="Prompt with all fixes" className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-md bg-surface-muted p-3 font-mono text-sm">
+              {allFixes}
+            </pre>
+          </details>
+        </section>
       )}
 
       {report.groups.map((group) => (
