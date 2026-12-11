@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Outside a Next.js request, connection() has nothing to wait for; resolve it so the route runs.
+vi.mock("next/server", () => ({ connection: async () => {} }));
 import { GET } from "@/app/api/reaudit/route";
 import { createMemoryStore } from "@/lib/db/memory";
 import { setStoreForTests } from "@/lib/db/store";

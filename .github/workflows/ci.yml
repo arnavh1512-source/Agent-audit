@@ -29,6 +29,11 @@ jobs:
       # The browser-rendering tests (spec 22) run a real headless Chromium.
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      # Build the way Vercel does (VERCEL set, no database settings), so code that runs at
+      # build time and needs production settings fails here, not on the deploy (AI-MISTAKES #36).
+      - run: npx next build
+        env:
+          VERCEL: "1"
 
   e2e:
     name: Playwright end-to-end

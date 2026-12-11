@@ -34,3 +34,4 @@ test("CSP doesn't break any page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /hard-coded colours found/ })).toBeVisible();
   expect(violations).toEqual([]);
 });
+

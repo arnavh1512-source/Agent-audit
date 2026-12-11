@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { connection } from "next/server";
 import { performAudit } from "@/lib/audit/perform";
 import { getStore } from "@/lib/db/store";
 import { testOptionsFromEnv } from "@/lib/security/safe-fetch";
@@ -14,6 +15,9 @@ export const maxDuration = 300;
  * If CRON_SECRET is set, only requests that carry it (as Vercel's scheduler does) are run.
  */
 export async function GET(request: Request) {
+  // Without this, Next.js prerenders a GET handler at BUILD time, i.e. runs the re-audit during
+  // the build (AI-MISTAKES #36). connection() makes it run only when a request arrives.
+  await connection();
   const secret = process.env.CRON_SECRET;
   if (secret && !sameSecret(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const store = getStore();
