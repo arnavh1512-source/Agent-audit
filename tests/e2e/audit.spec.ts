@@ -100,3 +100,20 @@ test("the form is ready again after going back from a report", async ({ page }) 
   await expect(page.getByText("Saving your report")).toHaveCount(0);
   await expect(page.getByLabel("Website address")).toHaveValue("");
 });
+
+// Proves (spec 27, T5): a report with several problems offers one prompt for all of them, and
+// the copy button puts exactly that prompt on the clipboard.
+test("copies one prompt with all the fixes", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/audit");
+  await page.getByLabel("Website address").fill("http://127.0.0.1:4101/");
+  await page.getByRole("button", { name: "Run audit" }).click();
+  await page.waitForURL(/\/report\/[A-Za-z0-9_-]{12}$/, { timeout: 90_000 });
+  const box = page.getByTestId("all-fixes");
+  await expect(box.getByRole("heading", { name: "Fix everything at once" })).toBeVisible();
+  await box.getByRole("button", { name: "Copy all fixes" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^Fix these \d+ problems on my website http:\/\/127\.0\.0\.1:4101\//);
+  await box.getByText("Show the prompt").click();
+  await expect(box.locator("pre")).toHaveText(copied);
+});

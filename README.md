@@ -20,7 +20,7 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 1. **It visits the site safely.** It opens the start page and follows the site's own links, up to 30 pages. It only reads public pages, follows the site's robots.txt rules, and never attacks or logs in to anything.
 2. **If the site is built with JavaScript,** it opens the pages in a real browser inside a sealed-off computer, so it sees what visitors see.
 3. **It checks each page against a fixed list of rules** (57 of them): search basics, broken links and redirects, sharing previews, accessibility basics, security basics, and AI slop.
-4. **It gives a report:** a score, every problem grouped by how serious it is (critical, warning, info), and for each problem a plain-English explanation and a **ready-to-paste fix message** you can give to your AI coding tool.
+4. **It gives a report:** a score, every problem grouped by how serious it is (critical, warning, info), and for each problem a plain-English explanation and a **ready-to-paste fix message** you can give to your AI coding tool. With several problems, **"Copy all fixes"** gives you one message with every fix in order of importance ([spec 27](specs/27-all-fixes-prompt.md)).
 5. **Fix and run it again.** The fix messages describe the full correct result, so fixing everything in one report should give 100 on the next run (a test checks this).
 
 **After you fix things,** run it again: the new report shows **what changed since the last audit** of the same site (score up or down, every problem fixed, every new problem), with a link to the previous report ([spec 26](specs/26-reaudit-diff.md)). Arnav's own sites are re-audited automatically every Monday, and the [watched sites page](https://ai-crawler-seven.vercel.app/watch) shows their latest scores.
@@ -76,7 +76,7 @@ Other clients (Cursor, Codex, VS Code): add a remote **Streamable HTTP** server 
 
 | Tool | What it does |
 |---|---|
-| `audit_site(url)` | Audits up to 30 pages and returns the score, every issue with affected URLs, and a fix prompt per issue, plus what changed since the previous audit of the same site (10–60 s) |
+| `audit_site(url)` | Audits up to 30 pages and returns the score, every issue with affected URLs, a fix prompt per issue and one prompt for all of them (`allFixesPrompt`), plus what changed since the previous audit of the same site (10–60 s) |
 | `get_report(id)` | Reads a saved report (kept for 30 days) |
 | `check_design(code)` | Design Check: finds hard-coded colours and Tailwind palette classes in pasted code |
 

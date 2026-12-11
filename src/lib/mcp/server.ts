@@ -6,7 +6,7 @@ import { REPORT_ID, type StoredReport } from "@/lib/db/types";
 import { lintDesign } from "@/lib/design-lint/lint";
 import { scoreBand } from "@/lib/report/band";
 import { changesFor, type ReportChanges } from "@/lib/report/diff";
-import { sanitize } from "@/lib/report/prompt";
+import { buildAllFixesPrompt, sanitize } from "@/lib/report/prompt";
 import { siteUrl } from "@/lib/site";
 
 /**
@@ -43,6 +43,7 @@ const ReportSchema = {
   pagesAudited: z.number(),
   counts: z.object({ critical: z.number(), warning: z.number(), info: z.number() }),
   issues: z.array(IssueSchema),
+  allFixesPrompt: z.string().optional().describe("One prompt covering every fix above, most important first (missing when nothing needs fixing)."),
   coverage: z
     .object({
       pagesAudited: z.number(),
@@ -77,6 +78,7 @@ const ReportSchema = {
 type ReportSummary = z.infer<z.ZodObject<typeof ReportSchema>>;
 
 function summarise(saved: StoredReport, changes: ReportChanges | null = null): ReportSummary {
+  const allFixesPrompt = buildAllFixesPrompt(saved.report, saved.finalUrl);
   return {
     reportId: saved.id,
     reportUrl: `${siteUrl()}/report/${saved.id}`,
@@ -96,6 +98,7 @@ function summarise(saved: StoredReport, changes: ReportChanges | null = null): R
       })),
     ),
     ...(saved.report.coverage ? { coverage: saved.report.coverage } : {}),
+    ...(allFixesPrompt ? { allFixesPrompt } : {}),
     ...(changes ? { changes: { ...changes, newIssues: changes.newIssues.map(cleanIssue), fixedIssues: changes.fixedIssues.map(cleanIssue) } } : {}),
   };
 }
