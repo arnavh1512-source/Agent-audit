@@ -84,3 +84,19 @@ test("shows live progress while auditing", async ({ page }) => {
   await expect(page.getByRole("progressbar", { name: "Audit progress" })).toBeVisible();
   await page.waitForURL(/\/report\//, { timeout: 90_000 });
 });
+
+// Proves: going Back from a report to the audit page shows an empty, ready form (no stuck
+// "Auditing…" button, no leftover address), ready for a different site. Next.js keeps the hidden page's state (cacheComponents + Activity),
+// so the form must reset itself when it's hidden (reported by Arnav, 2026-12-11).
+test("the form is ready again after going back from a report", async ({ page }) => {
+  await page.goto("/audit");
+  await page.getByLabel("Website address").fill("http://127.0.0.1:4102/");
+  await page.getByRole("button", { name: "Run audit" }).click();
+  await page.waitForURL(/\/report\/[A-Za-z0-9_-]{12}$/, { timeout: 90_000 });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/audit$/);
+  await expect(page.getByRole("button", { name: "Run audit" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Auditing…" })).toHaveCount(0);
+  await expect(page.getByText("Saving your report")).toHaveCount(0);
+  await expect(page.getByLabel("Website address")).toHaveValue("");
+});
