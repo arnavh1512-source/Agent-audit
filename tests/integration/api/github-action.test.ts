@@ -110,3 +110,47 @@ describe("GitHub Action (spec 18)", () => {
     expect(h.logs.join("\n")).toMatch(/::error::/);
   });
 });
+
+describe("GitHub Action: score drops (spec 26)", () => {
+  const result = (score: number, changes?: { previousScore: number; scoreChange: number }) =>
+    (async () =>
+      Response.json({
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          structuredContent: {
+            reportId: "abcdefghijkl", reportUrl: "https://x.test/report/abcdefghijkl", site: "https://s.test/", score, band: "Good", pagesAudited: 1,
+            counts: { critical: 0, warning: 0, info: 0 }, issues: [],
+            ...(changes ? { changes: { previousId: "prevprevprev", previousDate: "2026-12-04T00:00:00.000Z", newIssues: [], fixedIssues: [], ...changes } } : {}),
+          },
+        },
+      })) as unknown as typeof fetch;
+
+  // Proves (T7): with fail-on-score-drop, a lower score than last time fails the step with the
+  // previous and new scores; a rise, no history, or the default setting all pass.
+  it("fails only when asked and the score dropped", async () => {
+    const drop = harness({ url: "https://s.test/", "fail-on-score-drop": "true" }, result(79, { previousScore: 84, scoreChange: -5 }));
+    expect(await drop.run()).toBe(1);
+    expect(drop.logs).toContain("::error::Score dropped from 84 to 79 since the last audit (2026-12-04). See https://x.test/report/abcdefghijkl");
+    expect(drop.outputs["score-change"]).toBe("-5");
+    expect(drop.summary.join("\n")).toContain("Since the last audit (2026-12-04, 84/100): score -5, 0 fixed, 0 new.");
+
+    expect(await harness({ url: "https://s.test/", "fail-on-score-drop": "true" }, result(90, { previousScore: 84, scoreChange: 6 })).run()).toBe(0);
+    const first = harness({ url: "https://s.test/", "fail-on-score-drop": "true" }, result(79));
+    expect(await first.run()).toBe(0);
+    expect(first.outputs["score-change"]).toBe("");
+    expect(await harness({ url: "https://s.test/" }, result(79, { previousScore: 84, scoreChange: -5 })).run()).toBe(0);
+  });
+
+  // Proves (T4): end to end through the real MCP route, a site's second audit carries the
+  // changes since its first (same problems here, so score unchanged); the first has none.
+  it("reports changes since the previous audit of the same site", async () => {
+    const first = harness({ url: `${faulty.origin()}/` }, viaRoute("198.51.100.40") as typeof fetch);
+    await first.run();
+    expect(first.outputs["score-change"]).toBe("");
+    const second = harness({ url: `${faulty.origin()}/` }, viaRoute("198.51.100.40") as typeof fetch);
+    await second.run();
+    expect(second.outputs["score-change"]).toBe("0");
+    expect(second.summary.join("\n")).toMatch(/Since the last audit \(\d{4}-\d\d-\d\d, \d+\/100\): score unchanged, 0 fixed, 0 new\./);
+  }, 120_000);
+});

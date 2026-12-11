@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "weekly-reaudit": {
+      "schedule": "17 3 * * 1",
+      "path": "/api/reaudit",
+      "requestMethod": "GET"
+    }
+  }
+}

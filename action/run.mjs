@@ -21,6 +21,11 @@ function summaryMarkdown(url, r, failOn) {
     "",
     `${escapeMarkdown(url)}: ${r.pagesAudited} page${r.pagesAudited === 1 ? "" : "s"} audited. ${r.counts.critical} critical, ${r.counts.warning} warnings, ${r.counts.info} info.`,
   ];
+  if (r.changes) {
+    const c = r.changes;
+    const delta = c.scoreChange === 0 ? "unchanged" : `${c.scoreChange > 0 ? "+" : ""}${c.scoreChange}`;
+    lines.push("", `Since the last audit (${escapeMarkdown(c.previousDate.slice(0, 10))}, ${c.previousScore}/100): score ${delta}, ${c.fixedIssues.length} fixed, ${c.newIssues.length} new.`);
+  }
   if (r.coverage && !r.coverage.complete) lines.push("", "⚠️ The audit couldn't see the whole site (page, time or link limits). The score covers the audited pages only.");
   if (r.issues.length) {
     lines.push("", "| Severity | Problem | Occurrences |", "|---|---|---|");
@@ -41,6 +46,7 @@ export async function runAction({ inputs, fetch: fetchImpl, setOutput, writeSumm
   const failOn = (inputs["fail-on"] || "critical").trim();
   const server = (inputs.server || "https://ai-crawler-seven.vercel.app").trim().replace(/\/+$/, "");
   const failOnError = (inputs["fail-on-error"] || "false").trim() === "true";
+  const failOnDrop = (inputs["fail-on-score-drop"] || "false").trim() === "true";
 
   if (!url) return log("::error::Input 'url' is required."), 1;
   if (!THRESHOLDS.includes(failOn)) return log(`::error::Input 'fail-on' must be one of: ${THRESHOLDS.join(", ")}.`), 1;
@@ -73,15 +79,21 @@ export async function runAction({ inputs, fetch: fetchImpl, setOutput, writeSumm
   setOutput("report-url", r.reportUrl);
   setOutput("critical", String(r.counts.critical));
   setOutput("warnings", String(r.counts.warning));
+  setOutput("score-change", r.changes ? String(r.changes.scoreChange) : "");
   writeSummary(summaryMarkdown(url, r, failOn));
   log(`Agent Audit: ${r.score}/100, ${r.counts.critical} critical, ${r.counts.warning} warnings. ${r.reportUrl}`);
 
   const failing = failOn === "critical" ? r.counts.critical : failOn === "warning" ? r.counts.critical + r.counts.warning : 0;
+  let code = 0;
   if (failing > 0) {
     log(`::error::Agent Audit found ${failing} issue${failing === 1 ? "" : "s"} at or above "${failOn}". See ${r.reportUrl}`);
-    return 1;
+    code = 1;
   }
-  return 0;
+  if (failOnDrop && r.changes && r.changes.scoreChange < 0) {
+    log(`::error::Score dropped from ${r.changes.previousScore} to ${r.score} since the last audit (${r.changes.previousDate.slice(0, 10)}). See ${r.reportUrl}`);
+    code = 1;
+  }
+  return code;
 }
 
 // Entry point when run by GitHub Actions (not when imported by tests).
@@ -90,7 +102,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { appendFileSync } = await import("node:fs");
   const input = (name) => process.env[`INPUT_${name.replace(/ /g, "_").toUpperCase()}`] ?? "";
   const code = await runAction({
-    inputs: { url: input("url"), "fail-on": input("fail-on"), server: input("server"), "fail-on-error": input("fail-on-error") },
+    inputs: { url: input("url"), "fail-on": input("fail-on"), server: input("server"), "fail-on-error": input("fail-on-error"), "fail-on-score-drop": input("fail-on-score-drop") },
     fetch: globalThis.fetch,
     setOutput: (k, v) => process.env.GITHUB_OUTPUT && appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${String(v).replace(/[\r\n]/g, " ")}\n`),
     writeSummary: (md) => process.env.GITHUB_STEP_SUMMARY && appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`),

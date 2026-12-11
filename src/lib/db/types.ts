@@ -17,6 +17,8 @@ export type RateLimitResult = { allowed: boolean; remaining: number; resetAt: Da
 export interface ReportStore {
   saveReport(report: Omit<StoredReport, "createdAt">): Promise<void>;
   getReport(id: string): Promise<StoredReport | null>;
+  /** Spec 26: the newest unexpired report for the same start page, optionally created before a time. */
+  latestReportFor(finalUrl: string, before?: string): Promise<StoredReport | null>;
   hitRateLimit(key: string, windowSeconds: number, limit: number): Promise<RateLimitResult>;
   /** Permanently delete expired reports. Returns how many were removed. */
   deleteExpired(): Promise<number>;

@@ -2,18 +2,26 @@ import { REPORT_ID, REPORT_TTL_DAYS, type RateLimitResult, type ReportStore, typ
 
 /** In-memory store for local development and tests. Data is lost on restart. */
 export function createMemoryStore(now: () => number = Date.now): ReportStore {
-  const reports = new Map<string, StoredReport & { expiresAt: number }>();
+  const reports = new Map<string, StoredReport & { expiresAt: number; seq: number }>();
+  let seq = 0; // breaks ties between reports saved in the same millisecond
   const limits = new Map<string, { windowStart: number; count: number }>();
   return {
     async saveReport(r) {
       const t = now();
-      reports.set(r.id, { ...r, createdAt: new Date(t).toISOString(), expiresAt: t + REPORT_TTL_DAYS * 86_400_000 });
+      reports.set(r.id, { ...r, createdAt: new Date(t).toISOString(), expiresAt: t + REPORT_TTL_DAYS * 86_400_000, seq: seq++ });
     },
     async getReport(id) {
       if (!REPORT_ID.test(id)) return null;
       const r = reports.get(id);
       if (!r || r.expiresAt <= now()) return null;
       return { id: r.id, targetUrl: r.targetUrl, finalUrl: r.finalUrl, score: r.score, pagesAudited: r.pagesAudited, createdAt: r.createdAt, meta: r.meta, report: r.report };
+    },
+    async latestReportFor(finalUrl, before) {
+      const t = now();
+      const matches = [...reports.values()]
+        .filter((r) => r.finalUrl === finalUrl && r.expiresAt > t && (!before || r.createdAt < before))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.seq - a.seq);
+      return matches[0] ? this.getReport(matches[0].id) : null;
     },
     async deleteExpired() {
       let n = 0;
