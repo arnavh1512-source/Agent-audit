@@ -19,7 +19,7 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 **What happens when you run an audit:**
 1. **It visits the site safely.** It opens the start page and follows the site's own links, up to 30 pages. It only reads public pages, follows the site's robots.txt rules, and never attacks or logs in to anything.
 2. **If the site is built with JavaScript,** it opens the pages in a real browser inside a sealed-off computer, so it sees what visitors see.
-3. **It checks each page against a fixed list of rules** (51 of them): search basics, broken links and redirects, sharing previews, accessibility basics, security basics, and AI slop.
+3. **It checks each page against a fixed list of rules** (57 of them): search basics, broken links and redirects, sharing previews, accessibility basics, security basics, and AI slop.
 4. **It gives a report:** a score, every problem grouped by how serious it is (critical, warning, info), and for each problem a plain-English explanation and a **ready-to-paste fix message** you can give to your AI coding tool.
 5. **Fix and run it again.** The fix messages describe the full correct result, so fixing everything in one report should give 100 on the next run (a test checks this).
 
@@ -31,16 +31,18 @@ A second tool, **Design Check**, flags hard-coded colours (hex, `rgb()`, default
 
 ## What it checks
 
-51 checks (plus one notice when the link-check limit is reached). Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
+57 checks (plus one notice when the link-check limit is reached). Severities follow [PLAN.md §5](PLAN.md#5-the-checks-exact-rules-to-be-confirmed-in-specs), cross-checked against [claude-seo](https://github.com/AgriciDaniel/claude-seo).
 
 | Area | Examples |
 |---|---|
-| Page basics | missing/long/short/duplicate titles and descriptions, `noindex` (critical on the homepage or when the page is in the sitemap), h1 count |
+| Page basics | missing/long/short/duplicate titles and descriptions, `noindex` (critical on the homepage or when the page is in the sitemap), h1 count, orphan pages (in the sitemap but linked from nowhere, [spec 25](specs/25-more-checks.md)) |
 | Canonicals | missing, multiple, pointing elsewhere, broken or redirecting target, loops, conflict with `noindex` |
 | Redirects and links | chains (>1 hop), loops, temporary 302/307, broken internal links (HEAD, confirmed with GET) |
 | Site files | missing sitemap (index followed one level), missing/erroring robots.txt, HTTPS missing or HTTP not redirecting |
 | Sharing and structured data | Open Graph image/title/description/url, og:url vs canonical, JSON-LD missing/invalid/incomplete |
+| Language versions ([spec 25](specs/25-more-checks.md)) | hreflang codes that aren't real (`en-UK`, `en_US`, with the right code suggested), relative hreflang URLs, a page missing from its own set, missing return links between language versions |
 | Accessibility and mobile basics | images without `alt`, filename-style alt text, missing `<html lang>`, missing mobile viewport tag, meta refresh |
+| Images ([spec 25](specs/25-more-checks.md)) | images without `width`/`height` (the page jumps while loading), the site's own image files over 500 KB (up to 30 per audit, sized with a HEAD request; off-site images are never requested) |
 | AI slop ([spec 24](specs/24-ai-slop-checks.md)) | chatbot text left on the page, placeholder text and fake contacts, 5+ AI-sounding marketing phrases on one page, purple-blue gradients and gradient text, 3+ labels starting with an emoji. Quoted and code text is skipped, so a page about AI isn't flagged for quoting it |
 | Security ([spec 17](specs/17-security-checks.md), [spec 23](specs/23-js-secret-scan.md)) | API keys and tokens visible in the page or in the site's own JavaScript files (up to 20 per audit; shown masked), password forms over HTTP, mixed content, missing CSP / HSTS / framing protection / nosniff, cookies without `Secure`, server versions in headers. Passive only: no probing, no attacks |
 
@@ -159,7 +161,7 @@ Every report shows **what this audit covered** (pages audited, pages found but l
 1. **Rendering for every site** (not only browser-built ones), with screenshots.
 2. **A background job queue** (Vercel Queues/Workflows) so audits don't run inside the request, with progress streaming to the page.
 3. ~~**Scheduled re-audits** with a diff, and a GitHub Action that fails a PR when the score drops~~ Done in [spec 26](specs/26-reaudit-diff.md): "changes since the last audit" on every report, weekly re-audits of Arnav's sites (Vercel Schedule, `/watch`), and `fail-on-score-drop` in the Action.
-4. **More checks:** `lang` attribute, orphan pages (in the sitemap but not linked), hreflang, image sizes, mixed content.
+4. ~~**More checks:** orphan pages, hreflang, image sizes~~ Done in [spec 25](specs/25-more-checks.md) (`lang` and mixed content already existed).
 5. **MCP V2:** live progress during an audit, and a local `npx` version for clients that can't use remote servers.
 6. **An Azure deployment path** (App Service with `output: "standalone"`), matching where many teams deploy.
 

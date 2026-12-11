@@ -21,7 +21,10 @@ export type PageData = {
   h1Count: number;
   og: { title: string | null; description: string | null; image: string | null; url: string | null };
   jsonLd: string[]; // raw text of each <script type="application/ld+json">
-  images: { src: string; alt: string | null; decorative: boolean }[];
+  /** sized: has width and height attributes, or an inline style that reserves its space (spec 25). */
+  images: { src: string; alt: string | null; decorative: boolean; sized: boolean }[];
+  /** <link rel="alternate" hreflang> entries (spec 25); href resolved, absolute = written as a full URL. */
+  hreflang: { lang: string; href: string; absolute: boolean }[];
   metaRefresh: string | null;
   lang: string | null; // <html lang>
   viewport: string | null; // <meta name="viewport"> content

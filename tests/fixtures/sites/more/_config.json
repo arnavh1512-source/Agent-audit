@@ -1,0 +1,6 @@
+{
+  "routes": {
+    "/img/big.png": { "bytes": 600000 },
+    "/img/small.png": { "bytes": 100000 }
+  }
+}

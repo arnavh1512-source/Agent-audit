@@ -12,7 +12,13 @@ export type SiteData = {
   robotsStatus: "ok" | "missing" | "unavailable";
   sitemap: SitemapInfo;
   https: HttpsInfo;
+  /** Spec 25: whether every reachable page was crawled, and sitemap URLs robots.txt disallows. */
+  crawl: { startUrl: string; complete: boolean; disallowed: string[] };
+  /** Spec 25: sizes of the site's own images that were checked (HEAD Content-Length). */
+  imageSizes: { url: string; bytes: number; pages: string[] }[];
 };
+
+export const MAX_IMAGE_BYTES = 500 * 1024;
 
 const isOk = (s: UrlStatus) => s.error === null && s.status !== null && s.status >= 200 && s.status < 300;
 /** Every URL, never cut short: a report must list everything to fix in one go (spec 21). */
@@ -113,6 +119,41 @@ export function runSiteChecks(site: SiteData): Issue[] {
     add("https-missing", "critical", site.siteOrigin, "The site is served over plain HTTP, not HTTPS.");
   else if (site.https.checked && site.https.httpRedirectsToHttps === false)
     add("https-no-redirect", "critical", site.siteOrigin, "The http:// version of the site doesn't redirect to https://.");
+
+  // Orphan pages (spec 25): only claimed when every reachable page was crawled.
+  if (site.crawl.complete && site.sitemap.found) {
+    const reached = new Set<string>([site.crawl.startUrl, site.siteOrigin, `${site.siteOrigin}/`]);
+    for (const l of site.links) {
+      reached.add(l.to);
+      const s = site.linkStatus.get(l.to);
+      if (s) reached.add(s.finalUrl);
+    }
+    const disallowed = new Set(site.crawl.disallowed);
+    const siteHost = new URL(site.siteOrigin).hostname;
+    for (const url of site.sitemap.urls) {
+      if (reached.has(url) || disallowed.has(url)) continue;
+      try {
+        if (new URL(url).hostname.replace(/^www\./, "") !== siteHost.replace(/^www\./, "")) continue;
+      } catch {
+        continue;
+      }
+      add("orphan-page", "info", url, `${url} is in the sitemap, but no page on the site links to it.`);
+    }
+  }
+
+  // hreflang return links (spec 25): if A names B as an alternate, B must name A.
+  for (const a of site.pages)
+    for (const h of a.hreflang) {
+      if (h.href === a.url) continue;
+      const b = pageByUrl.get(h.href);
+      if (b && !b.hreflang.some((x) => x.href === a.url))
+        add("hreflang-no-return", "warning", b.url, `${a.url} lists this page as its "${h.lang}" version, but this page doesn't link back to ${a.url}.`);
+    }
+
+  // Large images (spec 25)
+  for (const img of site.imageSizes)
+    if (img.bytes > MAX_IMAGE_BYTES)
+      add("img-too-large", "warning", img.url, `${img.url} is ${Math.round(img.bytes / 1024)} KB (aim for under ${MAX_IMAGE_BYTES / 1024} KB). Used on ${list(img.pages)}`);
 
   return issues;
 }

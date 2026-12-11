@@ -76,6 +76,41 @@ function jsonLdProblems(value: unknown): string[] {
   return problems;
 }
 
+const LANGUAGES = new Intl.DisplayNames(["en"], { type: "language", fallback: "none" });
+const REGIONS = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+
+/**
+ * Spec 25: why an hreflang code is wrong, or null if it's fine. Uses the runtime's own locale
+ * data: it knows that "en-UK" means "en-GB" and "eng" means "en", so it can suggest the fix.
+ */
+export function hreflangProblem(code: string): string | null {
+  if (code.toLowerCase() === "x-default") return null;
+  if (code.includes("_")) {
+    const hyphen = code.replaceAll("_", "-");
+    return `use a hyphen: "${hreflangProblem(hyphen) === null ? hyphen : code}"`;
+  }
+  let canonical: string;
+  try {
+    canonical = Intl.getCanonicalLocales(code)[0];
+  } catch {
+    return "not a valid language code";
+  }
+  const locale = new Intl.Locale(canonical);
+  if (!LANGUAGES.of(locale.language)) return "not a known language";
+  if (locale.region && !REGIONS.of(locale.region)) return "not a known region";
+  if (canonical.toLowerCase() !== code.toLowerCase()) return `use "${canonical}"`;
+  return null;
+}
+
+const pathOf = (u: string) => {
+  try {
+    const x = new URL(u);
+    return x.pathname + x.search;
+  } catch {
+    return u;
+  }
+};
+
 export function runPageChecks(page: PageData, ctx: PageContext): Issue[] {
   const issues: Issue[] = [];
   const add = (id: string, severity: Severity, detail: string) => issues.push({ id, severity, url: page.url, detail });
@@ -165,6 +200,27 @@ export function runPageChecks(page: PageData, ctx: PageContext): Issue[] {
   if (!page.lang) add("html-lang-missing", "warning", "The <html> element has no lang attribute, so screen readers and search engines have to guess the language.");
   if (!page.viewport || !/width\s*=\s*device-width/i.test(page.viewport))
     add("viewport-missing", "warning", page.viewport ? `The viewport tag doesn't set width=device-width ("${page.viewport}").` : "The page has no mobile viewport tag.");
+
+  // hreflang (spec 25)
+  if (page.hreflang.length) {
+    const bad = [
+      ...page.hreflang.flatMap((h) => {
+        const why = hreflangProblem(h.lang);
+        return why ? [`"${h.lang}" (${why})`] : [];
+      }),
+      ...page.hreflang.filter((h) => !h.absolute).map((h) => `"${h.lang}" → ${pathOf(h.href)} (use an absolute URL)`),
+    ];
+    if (bad.length) add("hreflang-invalid", "warning", `Invalid hreflang entries: ${bad.join("; ")}`);
+    if (!page.hreflang.some((h) => sameUrl(h.href, page.url)))
+      add("hreflang-no-self", "warning", `The page lists ${page.hreflang.length} language version${page.hreflang.length > 1 ? "s" : ""} (${page.hreflang.map((h) => h.lang).join(", ")}) but not itself.`);
+  }
+
+  // Image dimensions (spec 25): every image that can shift the layout while loading.
+  // Decorative images (alt="", aria-hidden, role=presentation) are skipped: they're usually icons
+  // sized by the stylesheet, which we can't read (a real false alarm on AdjudoAI, 2026-12-11).
+  const unsized = page.images.filter((i) => !i.decorative && i.alt !== "" && !i.sized).map((i) => i.src || "(no src)");
+  if (unsized.length)
+    add("img-dimensions-missing", "info", `${unsized.length} image${unsized.length > 1 ? "s have" : " has"} no width and height attributes: ${unsized.join(", ")}`);
 
   // AI slop (spec 24)
   issues.push(...slopIssues(page));

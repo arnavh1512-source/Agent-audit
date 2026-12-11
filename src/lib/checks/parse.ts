@@ -120,11 +120,20 @@ export function parsePage(html: string, url: string): PageData {
       .map((_, el) => {
         const $el = $(el);
         const role = ($el.attr("role") ?? "").toLowerCase();
+        const style = ($el.attr("style") ?? "").toLowerCase();
+        const styled = /aspect-ratio\s*:/.test(style) || (/(^|;)\s*width\s*:/.test(style) && /(^|;)\s*height\s*:/.test(style));
         return {
           src: $el.attr("src") ?? "",
           alt: $el.attr("alt") ?? null,
           decorative: role === "presentation" || role === "none" || $el.attr("aria-hidden") === "true",
+          sized: ($el.attr("width") !== undefined && $el.attr("height") !== undefined) || styled,
         };
+      })
+      .get(),
+    hreflang: $('link[rel~="alternate" i][hreflang]')
+      .map((_, el) => {
+        const raw = ($(el).attr("href") ?? "").trim();
+        return { lang: ($(el).attr("hreflang") ?? "").trim(), href: resolve(raw, url) ?? raw, absolute: /^https?:\/\//i.test(raw) };
       })
       .get(),
     metaRefresh: meta('meta[http-equiv="refresh" i]'),

@@ -32,6 +32,7 @@ function CoverageBox({ coverage: c }: { coverage: Coverage }) {
     notes.push("Only the start page was found: its HTML links to no other page, so this site is probably built in the browser with JavaScript. Other pages weren't audited.");
   if (c.notCrawled.length > 0) notes.push(`${c.notCrawled.length} page${c.notCrawled.length === 1 ? " was" : "s were"} found but not audited (limit: ${c.maxPages} pages and 60 seconds per audit).`);
   if ((c.scriptsNotScanned ?? 0) > 0) notes.push(`${c.scriptsNotScanned} of the site's own JavaScript files were not scanned for leaked keys (limit: 20 per audit).`);
+  if ((c.imagesNotChecked ?? 0) > 0) notes.push(`${c.imagesNotChecked} of the site's own images were not checked for file size (limit: 30 per audit).`);
   if (c.linksNotChecked > 0) notes.push(`${c.linksNotChecked} internal link${c.linksNotChecked === 1 ? " was" : "s were"} not checked (limit: 150 link checks per audit).`);
   if (c.skippedByRobots.length > 0) notes.push(`${c.skippedByRobots.length} page${c.skippedByRobots.length === 1 ? " was" : "s were"} skipped because the site's robots.txt asks crawlers not to visit ${c.skippedByRobots.length === 1 ? "it" : "them"}.`);
   return (

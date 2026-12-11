@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: http://site.test:{{PORT}}/sitemap.xml

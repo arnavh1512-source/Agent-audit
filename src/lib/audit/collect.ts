@@ -27,6 +27,10 @@ export type CollectedData = {
   scriptSecrets: (SecretMatch & { script: string })[];
   scriptsScanned: number;
   scriptsNotScanned: number;
+  /** Spec 25: the site's own images, sized with HEAD Content-Length; those left out by the limit. */
+  imageSizes: { url: string; bytes: number; pages: string[] }[];
+  imagesChecked: number;
+  imagesNotChecked: number;
 };
 
 export type CollectOptions = {
@@ -38,10 +42,11 @@ export type CollectOptions = {
   concurrency?: number;
   checkHttps?: boolean;
   maxScripts?: number;
+  maxImages?: number;
   onProgress?: (event: ProgressEvent) => void;
 };
 
-export const COLLECT_DEFAULTS = { maxLinkChecks: 150, concurrency: 3, checkHttps: true, maxScripts: 20 } as const;
+export const COLLECT_DEFAULTS = { maxLinkChecks: 150, concurrency: 3, checkHttps: true, maxScripts: 20, maxImages: 30 } as const;
 
 function fromPage(p: CrawledPage): UrlStatus {
   return { url: p.url, status: p.status, redirects: p.redirects, finalUrl: p.finalUrl, error: p.error };
@@ -210,12 +215,45 @@ export async function collect(crawl: CrawlResult, options: CollectOptions = {}):
   });
   scriptSecrets.sort((a, b) => a.script.localeCompare(b.script) || a.kind.localeCompare(b.kind));
 
+  // Spec 25: the site's OWN images (same site, allowed by robots.txt), sized with a HEAD request.
+  // Off-site images (CDNs) are never requested. No image is downloaded.
+  const imagePages = new Map<string, string[]>();
+  for (const p of crawl.pages) {
+    if (!p.html) continue;
+    const $ = cheerio.load(p.html);
+    $("img[src]").each((_, el) => {
+      try {
+        const u = normalizeUrl(new URL($(el).attr("src") ?? "", p.finalUrl).href);
+        if (!/^https?:/.test(u) || !isSameSite(u, siteHost) || !crawl.isAllowed(u)) return;
+        imagePages.set(u, [...new Set([...(imagePages.get(u) ?? []), p.finalUrl])]);
+      } catch {
+        // ignore malformed src
+      }
+    });
+  }
+  const images = [...imagePages.keys()];
+  const imagesToCheck = images.slice(0, opts.maxImages);
+  const imageSizes: CollectedData["imageSizes"] = [];
+  await pool(imagesToCheck, opts.concurrency, async (u) => {
+    try {
+      const res = await headFetcher(u);
+      const bytes = Number(res.headers["content-length"]);
+      if (res.status >= 200 && res.status < 300 && Number.isFinite(bytes) && bytes > 0) imageSizes.push({ url: u, bytes, pages: imagePages.get(u)! });
+    } catch (err) {
+      if (!(err instanceof SafeFetchError)) throw err;
+    }
+  });
+  imageSizes.sort((a, b) => a.url.localeCompare(b.url));
+
   return {
     linkStatus,
     canonicalStatus,
     scriptSecrets,
     scriptsScanned: scriptsToScan.length,
     scriptsNotScanned: scripts.length - scriptsToScan.length,
+    imageSizes,
+    imagesChecked: imagesToCheck.length,
+    imagesNotChecked: images.length - imagesToCheck.length,
     linksNotChecked: toCheck.length - budgeted.length,
     sitemap: await loadSitemap(crawl, fetcher),
     https: opts.checkHttps ? await checkHttps(crawl, fetcher) : { checked: false, finalProtocol: new URL(crawl.siteOrigin).protocol, httpRedirectsToHttps: null },
