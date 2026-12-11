@@ -5,9 +5,10 @@ import { lintDesign, problems } from "@/lib/design-lint/lint";
 
 const SRC = path.resolve(import.meta.dirname, "../../src");
 // Files allowed to contain raw colours: the token file itself, and files that
-// demonstrate violations on purpose (the linter's own patterns and the sample).
+// demonstrate violations on purpose (the linter's own patterns, the AI-slop gradient
+// detector's colour names, and the sample).
 const ALLOWED = new Set(
-  ["styles/tokens.css", "styles/og-palette.ts", "lib/design-lint/lint.ts", "app/design-check/sample.ts"].map((f) => path.join(SRC, f)),
+  ["styles/tokens.css", "styles/og-palette.ts", "lib/design-lint/lint.ts", "lib/checks/slop.ts", "app/design-check/sample.ts"].map((f) => path.join(SRC, f)),
 );
 
 function walk(dir: string): string[] {

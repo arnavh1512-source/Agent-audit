@@ -50,6 +50,10 @@ const CASCADES: [string, string, string[]][] = [
   ["https-missing", "hsts-missing / cookie-insecure", ["Strict-Transport-Security", "Secure"]],
   ["csp-missing", "clickjacking-unprotected", ["frame-ancestors"]],
   ["sitemap-missing", "noindex (critical when a noindex page is in the sitemap)", ["indexable"]],
+  ["ai-chat-leftover", "ai-buzzword-copy (rewritten copy that sounds generated)", ["plain, specific language"]],
+  ["placeholder-text", "ai-buzzword-copy (filler replaced with generic copy)", ["plain, specific language"]],
+  ["ai-buzzword-copy", "ai-buzzword-copy again (still 5+ phrases)", ["fewer than 5"]],
+  ["emoji-icons", "an unlabelled icon for screen readers", ["aria-hidden"]],
 ];
 
 describe("fix instructions name the full target (spec 21)", () => {

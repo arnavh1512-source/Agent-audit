@@ -43,6 +43,47 @@ function security($: cheerio.CheerioAPI, html: string, url: string): PageData["s
   };
 }
 
+// Spec 24: quoted and code text is skipped so a page *about* AI isn't flagged for quoting it.
+const NOT_VISIBLE = "script, style, noscript, template, svg, code, pre, kbd, samp, blockquote, q";
+const LABELS = "h1, h2, h3, h4, h5, h6, li, button, a, [role=button]";
+// Starts with an emoji. ©, ®, ™, ‼, ⁉, ℹ, arrows and the ✔/✖ text marks are pictographic but read as text.
+const EMOJI_START = /^(?![\u00A9\u00AE\u203C\u2049\u2122\u2139\u2190-\u21FF\u2714\u2716])\p{Extended_Pictographic}/u;
+
+/** What the AI slop checks read (spec 24). Runs last: it removes non-visible elements from $. */
+function slop($: cheerio.CheerioAPI): PageData["slop"] {
+  const emojiLabels: string[] = [];
+  $(LABELS).each((_, el) => {
+    if ($(el).closest(NOT_VISIBLE).length) return;
+    const label = clean($(el).text());
+    if (label && EMOJI_START.test(label)) {
+      const shortLabel = [...label].slice(0, 60).join("");
+      if (!emojiLabels.includes(shortLabel)) emojiLabels.push(shortLabel);
+    }
+  });
+  const classLists = $("[class]")
+    .map((_, el) => clean($(el).attr("class")) ?? "")
+    .get()
+    .filter((c) => /(?:^|[\s:])(?:from-|bg-clip-text)/.test(c));
+  const css = [
+    ...$("[style]").map((_, el) => $(el).attr("style") ?? "").get(),
+    ...$("style").map((_, el) => $(el).text().split("}")).get(),
+  ].filter((c) => /gradient\(/i.test(c));
+
+  $("body").find(NOT_VISIBLE).remove();
+  const text = $("body")
+    .find("*")
+    .addBack()
+    .contents()
+    .filter((_, node) => node.type === "text")
+    .map((_, node) => $(node).text())
+    .get()
+    .join(" ")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { text, classLists, css, emojiLabels };
+}
+
 /** Turn a page's HTML into plain data. The only place checks-related code reads HTML. */
 export function parsePage(html: string, url: string): PageData {
   const $ = cheerio.load(html);
@@ -90,5 +131,6 @@ export function parsePage(html: string, url: string): PageData {
     lang: clean($("html").first().attr("lang")),
     viewport: meta('meta[name="viewport" i]'),
     security: security($, html, url),
+    slop: slop($), // last: it removes non-visible elements from $
   };
 }

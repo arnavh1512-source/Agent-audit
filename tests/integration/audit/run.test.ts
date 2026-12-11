@@ -61,14 +61,17 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
       ["critical", "canonical-loop", "/loop-a"],
       ["critical", "canonical-target-broken", "/canon-broken"],
       ["critical", "redirect-loop", "/spin"],
+      ["warning", "ai-chat-leftover", "/a"],
       ["warning", "clickjacking-unprotected", "/"],
       ["warning", "csp-missing", "/"],
       ["warning", "meta-description-duplicate", "/a"],
       ["warning", "meta-description-duplicate", "/b"],
+      ["warning", "placeholder-text", "/a"],
       ["warning", "redirect-chain", "/old"],
       ["warning", "sitemap-missing", ""],
       ["warning", "title-duplicate", "/a"],
       ["warning", "title-duplicate", "/b"],
+      ["info", "ai-gradient-cliche", "/a"],
       ["info", "canonical-points-elsewhere", "/canon-broken"],
       ["info", "canonical-points-elsewhere", "/loop-a"],
       ["info", "canonical-points-elsewhere", "/loop-b"],
@@ -80,6 +83,7 @@ describe("runAudit (crawl + collect + page checks + site checks)", () => {
     expect(detail("redirect-chain")).toBe(`${o}/old takes 2 redirects: ${o}/old (301) → ${o}/older (301) → ${o}/a. Linked from ${o}/.`);
     expect(detail("canonical-loop")).toBe(`Canonicals point in a circle: ${o}/loop-a → ${o}/loop-b → ${o}/loop-a`);
     expect(detail("canonical-target-broken")).toBe(`The canonical ${o}/gone returns 404.`);
+    expect(detail("ai-gradient-cliche")).toBe("Found 1 AI-style gradient: purple gradient (from-violet-600 to-pink-500)");
     expect(detail("title-duplicate")).toBe(`This page's title "Duplicate Title Shared By Two Fixture Pages" is also used by 1 other page: ${o}/b`);
   });
 

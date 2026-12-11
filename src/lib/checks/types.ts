@@ -35,4 +35,15 @@ export type PageData = {
     /** Known secret formats found in the HTML, already masked (raw values are never kept). */
     secrets: SecretMatch[];
   };
+  /** Spec 24 (AI slop): what the slop checks read. */
+  slop: {
+    /** Visible body text, without scripts, styles, code and quotes; curly apostrophes made straight. */
+    text: string;
+    /** class attributes that mention gradient stops or bg-clip-text (one entry per element). */
+    classLists: string[];
+    /** Inline style attributes and <style> rule blocks that contain a gradient. */
+    css: string[];
+    /** Headings, list items, buttons and links whose text starts with an emoji (de-duplicated, in page order). */
+    emojiLabels: string[];
+  };
 };

@@ -1,4 +1,5 @@
 import { siteKey } from "@/lib/crawler/url";
+import { slopIssues } from "./slop";
 import type { Issue, PageData, Severity } from "./types";
 
 export type PageContext = { isHomepage: boolean; xRobotsTag: string; inSitemap?: boolean };
@@ -164,6 +165,9 @@ export function runPageChecks(page: PageData, ctx: PageContext): Issue[] {
   if (!page.lang) add("html-lang-missing", "warning", "The <html> element has no lang attribute, so screen readers and search engines have to guess the language.");
   if (!page.viewport || !/width\s*=\s*device-width/i.test(page.viewport))
     add("viewport-missing", "warning", page.viewport ? `The viewport tag doesn't set width=device-width ("${page.viewport}").` : "The page has no mobile viewport tag.");
+
+  // AI slop (spec 24)
+  issues.push(...slopIssues(page));
 
   return issues;
 }
